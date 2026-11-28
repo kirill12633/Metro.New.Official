@@ -1,19 +1,19 @@
 // cookies.js — Метро New · менеджер согласия на cookie
-// Версия: 4.0.0
-// Ориентирован на: GDPR / ePrivacy (рекомендации EDPB и CNIL), 152-ФЗ, Google Consent Mode v2
+// Версия: 4.1.0
+// Один статический файл: ничего не нужно на сервере. Положите в репозиторий и подключите
+//   <script src="/Metro.New.Official/cookies.js"></script>   (в <head> или в начале <body>, ДО аналитики)
 //
-// Принципы:
-//  1. До согласия не пишется ни одного необязательного cookie / ключа localStorage.
-//  2. «Принять все» и «Отклонить все» — равнозначные по виду и размеру кнопки.
-//  3. Чекбоксы по умолчанию выключены. Согласие можно отозвать так же легко, как дать.
-//  4. Согласие хранится с версией, датой и сроком действия (180 дней), затем спрашиваем снова.
-//  5. Весь интерфейс — через DOM API и textContent (без innerHTML) внутри Shadow DOM.
+// Как подключать аналитику и рекламу (скрипты НЕ запускаются до согласия):
+//   <script type="text/plain" data-cookie-category="analytics" src="https://.../script.js"></script>
+//   <script type="text/plain" data-cookie-category="analytics">/* встроенный код */</script>
+//   <iframe data-cookie-category="advertising" data-src="https://..."></iframe>
+// Категории: functional | analytics | advertising. После согласия скрипты запускаются автоматически.
 //
-// Подключение: <script src=".../cookies.js"></script> — ДО любых скриптов аналитики/рекламы.
 // Для своего кода:
-//   MetroNewCookies.whenConsent('analytics', () => { /* подключить аналитику */ });
-//   MetroNewCookies.setCookie('name', 'value', 30, 'functional');   // запишет только при согласии
-//   <button data-cookie-settings>Настройки cookie</button>         // открывает окно настроек
+//   MetroNewCookies.whenConsent('analytics', () => { ... });
+//   MetroNewCookies.setCookie('name', 'value', 30, 'functional');       // пишет только при согласии
+//   MetroNewCookies.registerCookies('analytics', ['_my_cookie', /^_x_/]); // чтобы cookie чистились при отказе
+//   <a href="#" data-cookie-settings>Настройки cookie</a>                // ссылка в футер
 
 (function (window, document) {
     'use strict';
@@ -22,14 +22,14 @@
 
     // ========== КОНФИГУРАЦИЯ ==========
     const CONFIG = Object.freeze({
-        version: '4.0.0',
+        version: '4.1.0',
         consentVersion: 4,              // увеличьте при смене политики/категорий — баннер покажется снова
         consentName: 'mn_consent',
         consentDays: 180,               // срок действия согласия (рекомендация CNIL — до 6 месяцев)
         languageCookie: 'metro_new_language',
         languageKey: 'metro_new_language',
         sameSite: 'Lax',
-        showReopenButton: true,         // плавающая кнопка «Настройки cookie»
+        showReopenButton: true,         // плавающая кнопка 🍪 «Настройки cookie»
         consentEndpoint: null,          // https://... — необязательный журнал согласий (без персональных данных)
         policyUrl: {
             ru: 'https://kirill12633.github.io/Metro.New.Official/ru/help/cookies/',
@@ -42,6 +42,13 @@
     const TOKEN_RE = /^[^\s;=,"\\]{1,128}$/;       // имена, которые можно удалять
     const LANG_RE = /^[a-z]{2}(-[A-Za-z]{2,4})?$/;
     const IS_HTTPS = window.location.protocol === 'https:';
+    const DEBUG = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname) ||
+        window.location.search.indexOf('cookie-debug') !== -1;
+
+    function log(level) {
+        if (!DEBUG || !window.console || !console[level]) return;
+        console[level].apply(console, ['[MetroNewCookies]'].concat([].slice.call(arguments, 1)));
+    }
 
     // На GitHub Pages cookie с Path=/ видны всем проектам одного пользователя,
     // поэтому ограничиваем путь папкой сайта.
@@ -52,13 +59,22 @@
     const LEGACY = ['cookie_consent', 'cookie_consent_type', 'cookie_consent_date',
         'cookie_preferences', 'cookie_banner_hidden'];
 
-    // Какие cookie к какой категории относятся (для очистки при отказе/отзыве)
-    const CATALOG = {
+    // Реестр известных cookie. Удаляются ТОЛЬКО cookie из этого реестра — чужие не трогаем.
+    // Свои cookie добавляйте через MetroNewCookies.registerCookies(category, [...]).
+    const REGISTRY = {
         functional: [/^metro_new_language(_selected)?$/, /^metro_new_theme$/],
         analytics: [/^_ga(_.*)?$/, /^_gid$/, /^_gat(_.*)?$/, /^_ym/, /^_clck$/, /^_clsk$/],
         advertising: [/^_fbp$/, /^_fbc$/, /^_gcl_/, /^IDE$/, /^_ttp$/, /^_tt_/]
     };
     const FUNCTIONAL_STORAGE = ['metro_new_language', 'metro_new_language_selected', 'metro_new_theme'];
+
+    // Известные трекеры: для подсказки в консоли, если они подключены «напрямую», без блокировки
+    const TRACKER_HOSTS = {
+        'googletagmanager.com': 'analytics', 'google-analytics.com': 'analytics', 'mc.yandex.ru': 'analytics',
+        'static.hotjar.com': 'analytics', 'clarity.ms': 'analytics',
+        'connect.facebook.net': 'advertising', 'analytics.tiktok.com': 'advertising',
+        'doubleclick.net': 'advertising', 'googlesyndication.com': 'advertising'
+    };
 
     // ========== ТЕКСТЫ ==========
     const STR = {
@@ -72,7 +88,7 @@
             settingsTitle: 'Настройки cookie',
             intro: 'Выберите, какие cookie разрешить. Отказ не ограничивает работу сайта.',
             necessary: 'Строго необходимые',
-            necessaryDesc: 'Хранят ваш выбор по cookie и обеспечивают работу сайта. Отключить нельзя.',
+            necessaryDesc: 'Хранят ваш выбор по cookie и обеспечивают работу сайта.',
             always: 'Всегда включены',
             functional: 'Функциональные',
             functionalDesc: 'Запоминают язык и тему оформления.',
@@ -83,13 +99,14 @@
             save: 'Сохранить выбор',
             close: 'Закрыть',
             reset: 'Сбросить все настройки',
-            resetConfirm: 'Сбросить все настройки?\n\nБудут удалены все необязательные cookie, сохранённый язык и тема. Баннер появится снова.',
+            resetConfirm: 'Сбросить все настройки?\n\nБудут удалены известные необязательные cookie, сохранённый язык и тема. Баннер появится снова.',
             reopen: 'Настройки cookie',
             savedAll: 'Приняты все cookie',
             savedNone: 'Используются только необходимые cookie',
             saved: 'Настройки cookie сохранены',
             resetDone: 'Настройки сброшены',
-            reload: 'Страница перезагрузится, чтобы применить отказ'
+            reload: 'Страница перезагрузится, чтобы применить отказ',
+            notSaved: 'Браузер блокирует хранение данных: выбор действует только пока открыта эта страница или вкладка'
         },
         en: {
             title: 'We use cookies',
@@ -101,7 +118,7 @@
             settingsTitle: 'Cookie settings',
             intro: 'Choose which cookies to allow. Declining does not limit how the site works.',
             necessary: 'Strictly necessary',
-            necessaryDesc: 'Store your cookie choice and keep the site working. Cannot be turned off.',
+            necessaryDesc: 'Store your cookie choice and keep the site working.',
             always: 'Always on',
             functional: 'Functional',
             functionalDesc: 'Remember your language and theme.',
@@ -112,15 +129,18 @@
             save: 'Save choice',
             close: 'Close',
             reset: 'Reset all settings',
-            resetConfirm: 'Reset all settings?\n\nAll optional cookies, the saved language and theme will be removed. The banner will appear again.',
+            resetConfirm: 'Reset all settings?\n\nKnown optional cookies, the saved language and theme will be removed. The banner will appear again.',
             reopen: 'Cookie settings',
             savedAll: 'All cookies accepted',
             savedNone: 'Only necessary cookies are used',
             saved: 'Cookie settings saved',
             resetDone: 'Settings reset',
-            reload: 'The page will reload to apply your refusal'
+            reload: 'The page will reload to apply your refusal',
+            notSaved: 'Your browser blocks storage: the choice only lasts while this page or tab stays open'
         }
     };
+
+    const ICONS = { necessary: '🔒', functional: '🎨', analytics: '📊', advertising: '🎯' };
 
     function currentLang() {
         const m = window.location.pathname.match(/\/(ru|en)(\/|$)/);
@@ -211,21 +231,39 @@
         });
     }
 
-    // Удаляет всё, на что нет согласия
+    function categoryOf(name) {
+        for (const cat of CATEGORIES) {
+            if (REGISTRY[cat].some(function (re) { return re.test(name); })) return cat;
+        }
+        return null;
+    }
+
+    // Регистрация собственных cookie: строки — точное имя, RegExp — шаблон
+    function registerCookies(category, patterns) {
+        if (CATEGORIES.indexOf(category) === -1 || !Array.isArray(patterns)) return false;
+        patterns.forEach(function (p) {
+            if (p instanceof RegExp) REGISTRY[category].push(p);
+            else if (typeof p === 'string' && TOKEN_RE.test(p)) {
+                REGISTRY[category].push(new RegExp('^' + p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'));
+            }
+        });
+        return true;
+    }
+
+    // Удаляет cookie категорий, на которые нет согласия. Только из реестра — чужие cookie не трогаем.
     function purgeByConsent(c) {
         const names = listCookieNames();
-        CATEGORIES.forEach(function (cat) {
-            if (c[cat]) return;
-            names.forEach(function (n) {
-                if (CATALOG[cat].some(function (re) { return re.test(n); })) deleteCookie(n);
-            });
+        names.forEach(function (n) {
+            const cat = categoryOf(n);
+            if (cat && !c[cat]) deleteCookie(n);
         });
         if (!c.functional) removeStorage(FUNCTIONAL_STORAGE);
     }
 
-    function deleteAllNonEssential() {
+    // Для «Сбросить»: все известные необязательные cookie (из реестра)
+    function deleteClassified() {
         listCookieNames().forEach(function (n) {
-            if (n !== CONFIG.consentName) deleteCookie(n);
+            if (n !== CONFIG.consentName && categoryOf(n)) deleteCookie(n);
         });
         removeStorage(FUNCTIONAL_STORAGE);
     }
@@ -234,8 +272,74 @@
         LEGACY.forEach(deleteCookie);
     }
 
+    function reportUnclassified() {
+        if (!DEBUG) return;
+        const odd = listCookieNames().filter(function (n) {
+            return n !== CONFIG.consentName && !categoryOf(n);
+        });
+        if (odd.length) {
+            log('warn', 'Cookie без категории (не будут очищаться при отказе). Добавьте через registerCookies():', odd.join(', '));
+        }
+    }
+
+    // ========== БЛОКИРОВКА СКРИПТОВ ДО СОГЛАСИЯ ==========
+    function safeUrl(v) {
+        try {
+            const u = new URL(v, window.location.href);
+            return (u.protocol === 'https:' || u.protocol === 'http:') ? u.href : null;
+        } catch (e) { return null; }
+    }
+
+    // Запускает <script type="text/plain" data-cookie-category="..."> и <iframe data-src="...">
+    function activateCategory(cat) {
+        const scripts = document.querySelectorAll('script[type="text/plain"][data-cookie-category="' + cat + '"]');
+        Array.prototype.forEach.call(scripts, function (old) {
+            const s = document.createElement('script');
+            Array.prototype.forEach.call(old.attributes, function (a) {
+                if (a.name === 'type' || a.name === 'data-cookie-category') return;
+                s.setAttribute(a.name, a.value);
+            });
+            if (old.getAttribute('src')) {
+                const src = safeUrl(old.getAttribute('src'));
+                if (!src) { old.remove(); return; }
+                s.src = src;
+                s.async = false;                      // сохраняем порядок выполнения
+            } else {
+                s.text = old.text;
+            }
+            old.parentNode.replaceChild(s, old);
+        });
+
+        const frames = document.querySelectorAll('iframe[data-cookie-category="' + cat + '"][data-src]');
+        Array.prototype.forEach.call(frames, function (f) {
+            const src = safeUrl(f.getAttribute('data-src'));
+            if (src) { f.setAttribute('src', src); f.removeAttribute('data-src'); }
+        });
+    }
+
+    function activateGranted(c) {
+        CATEGORIES.forEach(function (cat) { if (c[cat]) activateCategory(cat); });
+    }
+
+    // Подсказка разработчику: трекер подключен обычным <script>, и менеджер не может его остановить
+    function auditTrackers() {
+        if (!DEBUG) return;
+        Array.prototype.forEach.call(document.querySelectorAll('script[src]'), function (s) {
+            if (s.getAttribute('type') === 'text/plain') return;
+            let host = '';
+            try { host = new URL(s.src, window.location.href).hostname; } catch (e) { return; }
+            Object.keys(TRACKER_HOSTS).forEach(function (h) {
+                if ((host === h || host.endsWith('.' + h)) && !hasConsent(TRACKER_HOSTS[h])) {
+                    log('warn', 'Трекер подключен без блокировки (' + host + '). Замените на ' +
+                        '<script type="text/plain" data-cookie-category="' + TRACKER_HOSTS[h] + '" src="...">');
+                }
+            });
+        });
+    }
+
     // ========== ЗАПИСЬ СОГЛАСИЯ ==========
-    const FALLBACK_KEY = 'mn_consent_fallback'; // только если браузер не принимает cookie
+    const FALLBACK_KEY = 'mn_consent_fallback'; // запасное хранилище, если браузер не принимает cookie
+    let persistMode = 'none';                   // cookie | storage | session | memory | none
 
     function newId() {
         try {
@@ -272,24 +376,46 @@
 
     function readConsent() {
         let rec = parseRecord(getCookie(CONFIG.consentName));
-        if (!rec) {
-            try { rec = parseRecord(localStorage.getItem(FALLBACK_KEY)); } catch (e) { rec = null; }
-        }
-        return rec;
+        if (rec) { persistMode = 'cookie'; return rec; }
+        try {
+            rec = parseRecord(localStorage.getItem(FALLBACK_KEY));
+            if (rec) { persistMode = 'storage'; return rec; }
+        } catch (e) { /* ignore */ }
+        try {
+            rec = parseRecord(sessionStorage.getItem(FALLBACK_KEY));
+            if (rec) { persistMode = 'session'; return rec; }
+        } catch (e) { /* ignore */ }
+        persistMode = 'none';
+        return null;
     }
 
+    function clearFallbacks() {
+        removeStorage([FALLBACK_KEY]);
+        try { sessionStorage.removeItem(FALLBACK_KEY); } catch (e) { /* ignore */ }
+    }
+
+    // Пытается сохранить согласие: cookie → localStorage → sessionStorage → только в памяти страницы
     function storeConsent(rec) {
         const raw = JSON.stringify(rec);
         if (writeCookie(CONFIG.consentName, raw, CONFIG.consentDays)) {
-            removeStorage([FALLBACK_KEY]);
-        } else {
-            try { localStorage.setItem(FALLBACK_KEY, raw); } catch (e) { /* ignore */ }
+            clearFallbacks();
+            return 'cookie';
         }
+        try {
+            localStorage.setItem(FALLBACK_KEY, raw);
+            if (localStorage.getItem(FALLBACK_KEY) === raw) return 'storage';
+        } catch (e) { /* ignore */ }
+        try {
+            sessionStorage.setItem(FALLBACK_KEY, raw);
+            if (sessionStorage.getItem(FALLBACK_KEY) === raw) return 'session';
+        } catch (e) { /* ignore */ }
+        return 'memory';
     }
 
     function clearConsent() {
         deleteCookie(CONFIG.consentName);
-        removeStorage([FALLBACK_KEY]);
+        clearFallbacks();
+        persistMode = 'none';
     }
 
     // ========== СОСТОЯНИЕ И СОБЫТИЯ ==========
@@ -303,17 +429,24 @@
             functional: state.c.functional,
             analytics: state.c.analytics,
             advertising: state.c.advertising,
-            timestamp: state.ts
+            timestamp: state.ts,
+            persisted: persistMode === 'cookie' || persistMode === 'storage'
         };
     }
 
-    function notify(initial) {
+    function hasConsent(category) {
+        if (!category) return !!state;                       // совместимость с v3: «решение принято?»
+        if (category === 'necessary') return true;
+        return !!(state && state.c[category] === true);
+    }
+
+    function notify() {
         const detail = snapshot();
         try {
             window.dispatchEvent(new CustomEvent('metronew:consent', { detail: detail }));
         } catch (e) { /* ignore */ }
         listeners.slice().forEach(function (cb) {
-            try { cb(detail, !!initial); } catch (e) { /* ошибка подписчика не ломает остальных */ }
+            try { cb(detail); } catch (e) { /* ошибка подписчика не ломает остальных */ }
         });
     }
 
@@ -351,6 +484,7 @@
         } catch (e) { /* ignore */ }
     }
 
+    // Сохраняет выбор. Возвращает { reload, mode }: нужна ли перезагрузка и где сохранилось
     function commit(choices) {
         const prev = state ? state.c : null;
         const c = {
@@ -359,19 +493,20 @@
             advertising: !!choices.advertising
         };
         state = { v: CONFIG.consentVersion, id: (state && state.id) || newId(), ts: new Date().toISOString(), c: c };
-        storeConsent(state);
+        persistMode = storeConsent(state);                   // даже если не удалось — выбор живёт в памяти страницы
         purgeByConsent(c);
         syncLanguage(c.functional);
         consentMode('update', c);
+        activateGranted(c);
         sendLog(state);
-        notify(false);
+        notify();
 
         // Уже загруженные скрипты аналитики/рекламы нельзя «выгрузить» — перезагружаем страницу
         const revoked = prev && ((prev.analytics && !c.analytics) || (prev.advertising && !c.advertising));
-        return !!revoked;
+        return { reload: !!revoked, mode: persistMode };
     }
 
-    // ========== ИНТЕРФЕЙС (Shadow DOM, без innerHTML) ==========
+    // ========== ИНТЕРФЕЙС (Shadow DOM, дизайн сайта, без innerHTML) ==========
     function h(tag, attrs) {
         const n = document.createElement(tag);
         const a = attrs || {};
@@ -390,64 +525,115 @@
         return n;
     }
 
+    // Переменные сайта (--bg-card, --accent, --border …) наследуются в Shadow DOM,
+    // поэтому светлая/тёмная тема сайта подхватывается сама. Значения после запятой — запасные.
     const CSS = `
         :host { all: initial; }
         *, *::before, *::after { box-sizing: border-box; }
-        .root { font-family: 'Montserrat', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; color: #f2f4fa; font-size: 14px; line-height: 1.5; }
+        .root {
+            --c-bg: var(--bg-card, #182444); --c-bg2: var(--bg-secondary, #131c33); --c-bgh: var(--bg-card-hover, #1d2b4f);
+            --c-tx: var(--text-primary, #f2f4fa); --c-tx2: var(--text-secondary, #a6b0cc); --c-tx3: var(--text-tertiary, #77819e);
+            --c-ac: var(--accent, #FFD700); --c-ach: var(--accent-hover, #ffe14d);
+            --c-acl: var(--accent-light, rgba(255,215,0,.15)); --c-acg: var(--accent-glow, rgba(255,215,0,.2));
+            --c-bl: var(--blue, #4d94ff); --c-gr: var(--green, #34a853); --c-grl: var(--green-light, rgba(52,168,83,.15));
+            --c-bd: var(--border, #253460);
+            --c-sh: var(--shadow-lg, 0 16px 40px rgba(0,0,0,.6));
+            --c-r: var(--radius, 12px); --c-rl: var(--radius-lg, 16px); --c-rx: var(--radius-xl, 20px);
+            font-family: 'Montserrat', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+            color: var(--c-tx); font-size: 14px; line-height: 1.6;
+        }
         button { font: inherit; cursor: pointer; }
-        button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; }
+        button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--c-bl); outline-offset: 2px; }
+        .grad { background: linear-gradient(135deg, var(--c-tx), var(--c-ac)); -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent; background-clip: text; }
 
-        .banner { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2147483000; background: rgba(13,21,38,.98);
-            border-top: 3px solid #FFD700; box-shadow: 0 -4px 30px rgba(0,0,0,.5);
-            padding: 16px 20px calc(16px + env(safe-area-inset-bottom, 0px)); animation: up .35s ease; }
-        .banner.out { transition: transform .25s ease, opacity .25s ease; transform: translateY(100%); opacity: 0; }
-        .wrap { max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
-        .txt { flex: 2 1 280px; min-width: 0; }
-        .ttl { margin: 0 0 4px; font-size: 16px; font-weight: 700; color: #FFD700; }
-        .desc { margin: 0; font-size: 13px; color: #d5dbeb; }
-        .desc a { color: #FFD700; font-weight: 600; }
-        .acts { display: flex; flex-wrap: wrap; gap: 10px; flex: 1 1 auto; justify-content: flex-end; }
+        /* Баннер — карточка в стиле сайта */
+        .banner { position: fixed; left: 12px; right: 12px; bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+            max-width: 960px; margin: 0 auto; z-index: 2147483000; overflow: hidden;
+            background: color-mix(in srgb, var(--c-bg) 96%, transparent); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--c-bd); border-radius: var(--c-rx); box-shadow: var(--c-sh), 0 12px 50px var(--c-acg);
+            padding: 22px 24px; animation: up .4s cubic-bezier(.34, 1.3, .64, 1); }
+        .banner::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+            background: linear-gradient(90deg, var(--c-ac), var(--c-bl)); }
+        .banner.out { transition: transform .25s ease, opacity .25s ease; transform: translateY(30px); opacity: 0; }
+        .bwrap { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 22px; }
+        .bico { width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center;
+            font-size: 1.6rem; flex: none; background: var(--c-acl); border: 1px solid color-mix(in srgb, var(--c-ac) 30%, transparent); }
+        .txt { flex: 1 1 280px; min-width: 0; }
+        .ttl { margin: 0 0 4px; font-size: 1.1rem; font-weight: 800; letter-spacing: -.3px; }
+        .desc { margin: 0; font-size: .88rem; font-weight: 500; color: var(--c-tx2); line-height: 1.6; }
+        .desc a { color: var(--c-ac); font-weight: 700; text-decoration: none; }
+        .desc a:hover { text-decoration: underline; }
+        .acts { display: flex; flex-wrap: wrap; gap: 10px; flex: 0 1 auto; }
 
-        .btn { min-height: 44px; padding: 10px 22px; border-radius: 30px; font-weight: 700; font-size: 14px;
-            transition: transform .2s ease, background .2s ease; }
-        .btn:hover { transform: translateY(-1px); }
-        .btn.main { background: #FFD700; color: #0d1526; border: 2px solid #FFD700; }
-        .btn.ghost { background: transparent; color: #f2f4fa; border: 2px solid rgba(255,215,0,.55); }
-        .btn.ghost:hover { background: rgba(255,215,0,.08); }
-        .link { background: none; border: none; color: #aab3cc; text-decoration: underline; padding: 10px 4px; min-height: 44px; }
-        .link:hover { color: #f2f4fa; }
+        .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 26px;
+            border-radius: 50px; font-weight: 700; font-size: .92rem; border: 1px solid transparent; transition: all .25s ease; }
+        .btn:hover { transform: translateY(-3px); }
+        .btn.primary { background: linear-gradient(135deg, var(--c-ac), var(--c-ach)); color: #14151f; box-shadow: 0 8px 30px var(--c-acg); }
+        .btn.primary:hover { box-shadow: 0 12px 40px var(--c-acg); }
+        .btn.secondary { background: var(--c-bg); color: var(--c-tx); border-color: var(--c-bd); }
+        .btn.secondary:hover { border-color: var(--c-ac); color: var(--c-ac); box-shadow: 0 8px 25px var(--c-acg); }
+        .link { background: none; border: none; color: var(--c-tx2); font-weight: 600; font-size: .85rem; text-decoration: none;
+            padding: 10px 6px; min-height: 44px; display: inline-flex; align-items: center; }
+        .link:hover { color: var(--c-ac); }
 
-        .ov { position: fixed; inset: 0; z-index: 2147483001; background: rgba(13,21,38,.9); backdrop-filter: blur(6px);
-            display: flex; align-items: center; justify-content: center; padding: 16px; animation: fade .25s ease; }
-        .modal { background: linear-gradient(145deg, #182444, #0d1526); border: 1px solid rgba(255,215,0,.2); border-radius: 24px;
-            width: 100%; max-width: 500px; max-height: 92vh; overflow: auto; padding: 26px; box-shadow: 0 30px 60px rgba(0,0,0,.8); }
-        .mh { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
-        .mt { margin: 0; font-size: 21px; color: #FFD700; }
-        .x { background: none; border: none; color: #aab3cc; font-size: 26px; line-height: 1; width: 44px; height: 44px; border-radius: 50%; }
-        .x:hover { color: #fff; }
-        .intro { margin: 0 0 16px; color: #d5dbeb; font-size: 13px; }
-        .row { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 12px; padding: 14px 16px;
-            background: rgba(255,255,255,.05); border-radius: 12px; border-left: 3px solid rgba(255,215,0,.4); }
+        /* Окно настроек */
+        .ov { position: fixed; inset: 0; z-index: 2147483001; display: flex; align-items: center; justify-content: center;
+            padding: 16px; background: rgba(10,12,20,.7); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); animation: fade .25s ease; }
+        .modal { position: relative; width: 100%; max-width: 520px; max-height: 92vh; overflow: auto; background: var(--c-bg);
+            border: 1px solid var(--c-bd); border-radius: var(--c-rx); box-shadow: var(--c-sh); padding: 30px 26px 22px;
+            animation: pop .3s cubic-bezier(.34, 1.4, .64, 1); }
+        .mh { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 6px; }
+        .mt { margin: 0; font-size: 1.6rem; font-weight: 800; letter-spacing: -.6px; line-height: 1.2; }
+        .x { background: transparent; border: 1px solid var(--c-bd); color: var(--c-tx2); width: 44px; height: 44px; border-radius: 50%;
+            font-size: 1.4rem; line-height: 1; flex: none; transition: all .2s; }
+        .x:hover { border-color: var(--c-ac); color: var(--c-ac); transform: rotate(90deg); }
+        .intro { margin: 0 0 20px; color: var(--c-tx2); font-size: .9rem; font-weight: 500; }
+
+        .row { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; padding: 14px 18px; background: var(--c-bg2);
+            border: 1px solid var(--c-bd); border-radius: var(--c-r); transition: all .25s; }
         label.row { cursor: pointer; }
-        .row.fixed { border-left-color: #FFD700; }
-        .info strong { display: block; font-weight: 600; }
-        .info .sub { display: block; font-size: 12px; color: #aab3cc; }
-        .always { color: #5fd07c; font-weight: 600; font-size: 13px; white-space: nowrap; }
-        input[type=checkbox] { width: 24px; height: 24px; accent-color: #FFD700; cursor: pointer; flex: none; }
-        .mf { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-top: 18px; }
+        .row:hover { border-color: var(--c-ac); }
+        .rico { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex: none;
+            font-size: 1.2rem; background: var(--c-acl); }
+        .info { flex: 1; min-width: 0; }
+        .info strong { display: block; font-size: .95rem; font-weight: 700; }
+        .info .sub { display: block; font-size: .82rem; color: var(--c-tx2); font-weight: 500; line-height: 1.5; }
+        .always { flex: none; background: var(--c-grl); color: var(--c-gr); font-size: .72rem; font-weight: 800;
+            letter-spacing: .4px; padding: 5px 12px; border-radius: 50px; white-space: nowrap; }
 
-        .reopen { position: fixed; left: 14px; bottom: 14px; z-index: 2147482999; width: 44px; height: 44px; border-radius: 50%;
-            background: #0d1526; color: #FFD700; border: 2px solid #FFD700; font-size: 20px; line-height: 1;
-            box-shadow: 0 4px 16px rgba(0,0,0,.4); }
+        .sw { -webkit-appearance: none; appearance: none; position: relative; flex: none; width: 48px; height: 28px; margin: 0;
+            border-radius: 50px; background: var(--c-bg); border: 1px solid var(--c-bd); cursor: pointer; transition: background .25s, border-color .25s; }
+        .sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+            background: var(--c-tx3); transition: transform .25s, background .25s; }
+        .sw:checked { background: var(--c-acl); border-color: var(--c-ac); }
+        .sw:checked::after { transform: translateX(20px); background: var(--c-ac); }
+
+        .mf { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 18px; }
+        .mf.split { justify-content: space-between; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--c-bd); }
+
+        /* Кнопка «Настройки cookie» и уведомление */
+        .reopen { position: fixed; left: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 2147482999;
+            width: 44px; height: 44px; border-radius: 50%; background: var(--c-bg); color: var(--c-ac); border: 1px solid var(--c-bd);
+            font-size: 1.15rem; line-height: 1; box-shadow: var(--c-sh); transition: all .25s; }
+        .reopen:hover { border-color: var(--c-ac); transform: translateY(-3px) scale(1.05); box-shadow: 0 0 18px var(--c-acg); }
         .reopen[hidden] { display: none; }
-        .toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 2147483002; max-width: 90%;
-            background: #FFD700; color: #0d1526; padding: 12px 24px; border-radius: 30px; font-weight: 700; text-align: center;
-            box-shadow: 0 10px 40px rgba(0,0,0,.3); opacity: 0; pointer-events: none; transition: opacity .25s ease; }
+        .toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 2147483002; max-width: min(92%, 520px);
+            background: var(--c-bg); color: var(--c-tx); border: 1px solid var(--c-ac); padding: 12px 24px; border-radius: 50px;
+            font-weight: 700; font-size: .88rem; text-align: center; box-shadow: var(--c-sh), 0 8px 30px var(--c-acg);
+            opacity: 0; pointer-events: none; transition: opacity .25s ease; }
         .toast.on { opacity: 1; }
 
-        @keyframes up { from { transform: translateY(100%); opacity: 0; } to { transform: none; opacity: 1; } }
+        @keyframes up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
         @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
-        @media (max-width: 600px) { .acts { justify-content: stretch; } .acts .btn { flex: 1 1 100%; } }
+        @keyframes pop { from { transform: scale(.94) translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+        @media (max-width: 640px) {
+            .banner { padding: 18px 16px; left: 8px; right: 8px; }
+            .acts { width: 100%; }
+            .acts .btn { flex: 1 1 100%; }
+            .modal { padding: 24px 16px 18px; }
+            .mt { font-size: 1.35rem; }
+        }
         @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
     `;
 
@@ -476,7 +662,7 @@
         toastEl.textContent = msg;
         toastEl.classList.add('on');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(function () { toastEl.classList.remove('on'); }, 4000);
+        toastTimer = setTimeout(function () { toastEl.classList.remove('on'); }, 5000);
     }
 
     function showReopen(show) {
@@ -487,8 +673,7 @@
     }
 
     function policyHref() {
-        const l = currentLang();
-        const u = CONFIG.policyUrl[l] || CONFIG.policyUrl.ru;
+        const u = CONFIG.policyUrl[currentLang()] || CONFIG.policyUrl.ru;
         return /^https:\/\//.test(u) ? u : '#';
     }
 
@@ -497,21 +682,23 @@
         ensureHost();
         if (bannerEl) return;
         const link = h('a', { href: policyHref(), target: '_blank', rel: 'noopener noreferrer', text: t('policy') });
-        const customizeBtn = h('button', { class: 'btn ghost', type: 'button', text: t('customize') });
+        const customizeBtn = h('button', { class: 'btn secondary', type: 'button', text: t('customize') });
         customizeBtn.addEventListener('click', function () { openSettings(customizeBtn); });
 
         bannerEl = h('div', {
             class: 'banner', role: 'dialog', 'aria-modal': 'false',
             'aria-labelledby': 'mn-bt', 'aria-describedby': 'mn-bd'
         },
-            h('div', { class: 'wrap' },
+            h('div', { class: 'bwrap' },
+                h('div', { class: 'bico', 'aria-hidden': 'true', text: '🍪' }),
                 h('div', { class: 'txt' },
-                    h('p', { class: 'ttl', id: 'mn-bt', text: '🍪 ' + t('title') }),
+                    h('p', { class: 'ttl grad', id: 'mn-bt', text: t('title') }),
                     h('p', { class: 'desc', id: 'mn-bd' }, t('text') + ' ', link)
                 ),
+                // «Отклонить» и «Принять» — одинаковые по виду и размеру (требование EDPB/CNIL)
                 h('div', { class: 'acts' },
-                    h('button', { class: 'btn main', type: 'button', text: t('rejectAll'), onclick: function () { choose(false); } }),
-                    h('button', { class: 'btn main', type: 'button', text: t('acceptAll'), onclick: function () { choose(true); } }),
+                    h('button', { class: 'btn primary', type: 'button', text: t('rejectAll'), onclick: function () { choose(false); } }),
+                    h('button', { class: 'btn primary', type: 'button', text: t('acceptAll'), onclick: function () { choose(true); } }),
                     customizeBtn
                 )
             )
@@ -530,17 +717,19 @@
     }
 
     function choose(all) {
-        const reload = commit({ functional: all, analytics: all, advertising: all });
+        const res = commit({ functional: all, analytics: all, advertising: all });
         hideBanner();
-        finish(all ? t('savedAll') : t('savedNone'), reload);
+        finish(all ? t('savedAll') : t('savedNone'), res);
     }
 
-    function finish(msg, reload) {
+    function finish(msg, res) {
         ensureHost();
         showReopen(true);
-        if (reload) {
+        if (res.reload) {
             toast(t('reload'));
             setTimeout(function () { window.location.reload(); }, 1500);
+        } else if (res.mode === 'memory' || res.mode === 'session') {
+            toast(t('notSaved'));                         // честно говорим, что выбор не сохранится
         } else {
             toast(msg);
         }
@@ -572,39 +761,40 @@
         function info(name, desc) {
             return h('span', { class: 'info' }, h('strong', { text: name }), h('span', { class: 'sub', text: desc }));
         }
+        function ico(cat) { return h('span', { class: 'rico', 'aria-hidden': 'true', text: ICONS[cat] }); }
 
         const rows = [
-            h('div', { class: 'row fixed' }, info(t('necessary'), t('necessaryDesc')), h('span', { class: 'always', text: t('always') }))
+            h('div', { class: 'row' }, ico('necessary'), info(t('necessary'), t('necessaryDesc')),
+                h('span', { class: 'always', text: t('always') }))
         ];
         CATEGORIES.forEach(function (cat) {
-            const input = h('input', { type: 'checkbox', id: 'mn-' + cat });
+            const input = h('input', { type: 'checkbox', class: 'sw', id: 'mn-' + cat });
             input.checked = !!cur[cat];                   // по умолчанию выключено
             inputs[cat] = input;
-            rows.push(h('label', { class: 'row', for: 'mn-' + cat }, info(t(cat), t(cat + 'Desc')), input));
+            rows.push(h('label', { class: 'row', for: 'mn-' + cat }, ico(cat), info(t(cat), t(cat + 'Desc')), input));
         });
 
-        const closeBtn = h('button', { class: 'x', type: 'button', 'aria-label': t('close'), text: '×', onclick: closeSettings });
-        const policy = h('a', { class: 'link', href: policyHref(), target: '_blank', rel: 'noopener noreferrer', text: t('policy') });
+        const closeBtn = h('button', { class: 'x', type: 'button', 'aria-label': t('close'), text: '×', onclick: function () { closeSettings(); } });
 
         const modal = h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'mn-mt' },
-            h('div', { class: 'mh' }, h('h2', { class: 'mt', id: 'mn-mt', text: t('settingsTitle') }), closeBtn),
+            h('div', { class: 'mh' }, h('h2', { class: 'mt grad', id: 'mn-mt', text: t('settingsTitle') }), closeBtn),
             h('p', { class: 'intro', text: t('intro') }),
             rows,
             h('div', { class: 'mf' },
-                h('button', { class: 'btn main', type: 'button', text: t('save'), onclick: function () {
-                    const reload = commit({
+                h('button', { class: 'btn primary', type: 'button', text: t('save'), onclick: function () {
+                    const res = commit({
                         functional: inputs.functional.checked,
                         analytics: inputs.analytics.checked,
                         advertising: inputs.advertising.checked
                     });
                     closeSettings(true);
                     hideBanner();
-                    finish(t('saved'), reload);
+                    finish(t('saved'), res);
                 } }),
-                h('button', { class: 'btn ghost', type: 'button', text: t('close'), onclick: closeSettings })
+                h('button', { class: 'btn secondary', type: 'button', text: t('close'), onclick: function () { closeSettings(); } })
             ),
-            h('div', { class: 'mf' },
-                policy,
+            h('div', { class: 'mf split' },
+                h('a', { class: 'link', href: policyHref(), target: '_blank', rel: 'noopener noreferrer', text: t('policy') }),
                 h('button', { class: 'link', type: 'button', text: t('reset'), onclick: resetAll })
             )
         );
@@ -632,14 +822,14 @@
     // ---------- Сброс ----------
     function resetAll() {
         if (!window.confirm(t('resetConfirm'))) return;
-        deleteAllNonEssential();
+        deleteClassified();                               // только известные необязательные cookie
         clearConsent();
         cleanupLegacy();
         const blank = { functional: false, analytics: false, advertising: false };
         const hadTracking = state && (state.c.analytics || state.c.advertising);
         state = null;
         consentMode('update', blank);
-        notify(false);
+        notify();
         closeSettings(true);
         showBanner();
         toast(t('resetDone'));
@@ -647,12 +837,6 @@
     }
 
     // ========== ПУБЛИЧНЫЙ API ==========
-    function hasConsent(category) {
-        if (!category) return !!state;                       // совместимость с v3: «решение принято?»
-        if (category === 'necessary') return true;
-        return !!(state && state.c[category] === true);
-    }
-
     // Запись cookie из кода сайта — только если пользователь разрешил категорию
     function setCookie(name, value, days, category) {
         const cat = category || 'functional';
@@ -677,10 +861,6 @@
         });
     }
 
-    function apiShowBanner() {
-        if (document.body) showBanner();
-    }
-
     function init() {
         cleanupLegacy();
         state = readConsent();
@@ -690,12 +870,16 @@
         if (state) {
             purgeByConsent(state.c);
             syncLanguage(state.c.functional);
+            activateGranted(state.c);
             ensureHost();
             showReopen(true);
-            notify(true);
+            notify();
         } else {
             showBanner();
         }
+
+        reportUnclassified();
+        auditTrackers();
 
         // Любая ссылка/кнопка с атрибутом data-cookie-settings открывает настройки (для футера сайта)
         document.addEventListener('click', function (e) {
@@ -714,13 +898,15 @@
         acceptNecessary: function () { choose(false); },     // совместимость с v3
         whenConsent: whenConsent,
         onChange: onChange,
+        activate: function () { if (state) activateGranted(state.c); },
         // Cookie
         getCookie: getCookie,
         setCookie: setCookie,
         deleteCookie: deleteCookie,
+        registerCookies: registerCookies,
         syncLanguage: function () { syncLanguage(hasConsent('functional')); },
         // Интерфейс
-        showBanner: apiShowBanner,
+        showBanner: function () { if (document.body) showBanner(); },
         hideBanner: hideBanner,
         showSettings: function () { ensureHost(); openSettings(null); },
         resetAll: resetAll
