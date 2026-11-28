@@ -16,7 +16,6 @@
 <script src="https://kirill12633.github.io/Metro.New.Official/ru/js/link-protector.js"></script>
 <script>window.onTs=function(){window.dispatchEvent(new Event("ts-ready"))}</script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTs" async defer></script>
-
 <style>
 :root{--r:12px;--rl:16px;--rx:20px;--bg:#0d1526;--bg2:#131c33;--card:#182444;--hov:#1d2b4f;--t:#f2f4fa;--t2:#a6b0cc;--t3:#77819e;--accent:#FFD700;--accent2:#ffe14d;--glow:rgba(255,215,0,.2);--blue:#4d94ff;--green:#34a853;--red:#f28b82;--border:#253460;--shadow:0 8px 30px rgba(0,0,0,.5);color-scheme:dark}
 [data-theme=light]{--bg:#fff;--bg2:#f4f6fb;--card:#fff;--hov:#eef1f9;--t:#14151f;--t2:#565f7a;--t3:#8890a8;--accent:#e6c200;--accent2:#c2a300;--glow:rgba(230,194,0,.18);--blue:#0066CC;--green:#1e8e4e;--red:#d93025;--border:#e2e6f0;--shadow:0 8px 30px rgba(20,22,40,.1);color-scheme:light}
@@ -194,6 +193,20 @@ footer{background:var(--bg2);border-top:1px solid var(--border);padding:44px 0 2
    <button class="btn" id="mfaOk" type="button">Подтвердить</button><button class="btn sec" id="mfaNo" type="button">Отмена</button>
   </div>
 
+  <div id="finishView" class="center hide">
+   <div class="big"><i class="fas fa-user-check"></i></div><h3>Завершите регистрацию</h3>
+   <p>Ваш аккаунт уже создан. Осталось выбрать псевдоним и подтвердить согласия.</p>
+   <div class="msg" id="fMsg" role="alert"></div>
+   <div class="f" style="text-align:left"><label class="l" for="fNick">Имя (псевдоним)</label><div class="inp"><i class="fas fa-user ic"></i><input id="fNick" maxlength="20" autocomplete="nickname" /></div><div class="hint warn"><i class="fas fa-triangle-exclamation"></i> Не рекомендуем использовать настоящее имя (3–20 символов).</div></div>
+   <div style="text-align:left">
+    <label class="chk"><input type="checkbox" id="fT" /><span>Я согласен с <a href="https://kirill12633.github.io/Metro.New.Official/ru/help/terms-of-service/" target="_blank" rel="noopener noreferrer">Пользовательским соглашением</a> и <a href="https://kirill12633.github.io/Metro.New.Official/ru/help/privacy-policy/" target="_blank" rel="noopener noreferrer">Политикой конфиденциальности</a></span></label>
+    <label class="chk"><input type="checkbox" id="fD" /><span>Я согласен на обработку моих персональных данных (псевдоним, а при входе IP-адрес в скрытом виде и данные устройства)</span></label>
+    <label class="chk"><input type="checkbox" id="fA" /><span>Мне есть 13 лет или больше</span></label>
+   </div>
+   <div id="ts2" style="display:flex;justify-content:center;margin:8px 0"></div>
+   <button class="btn" id="fOk" type="button">Завершить регистрацию</button><button class="btn sec" id="fOut" type="button">Выйти</button>
+  </div>
+
   <div id="verifyView" class="center hide">
    <div class="big"><i class="fas fa-envelope-circle-check"></i></div>
    <h3>Подтвердите почту</h3>
@@ -259,7 +272,7 @@ import{getFirestore,doc,setDoc,getDoc,updateDoc,addDoc,collection,serverTimestam
 const firebaseConfig={apiKey:"AIzaSyDNAyhui3Lc_IX0wuot7_Z6Vdf9Bw5A9mE",authDomain:"metro-new-85226.firebaseapp.com",databaseURL:"https://metro-new-85226-default-rtdb.firebaseio.com",projectId:"metro-new-85226",storageBucket:"metro-new-85226.firebasestorage.app",messagingSenderId:"905640751733",appId:"1:905640751733:web:f1ab3a1b119ca1e245fe3c"};
 const SITE="https://kirill12633.github.io/Metro.New.Official/";
 const AFTER_LOGIN=SITE+"ru/account"; // куда переносить после входа
-const WORKER="https://metro-new-auth.kirilltyr123.workers.dev"; // адрес вашего Cloudflare Worker
+const WORKER="https://metro-new-singup.kirilltyr123.workers.dev"; // адрес вашего Cloudflare Worker
 const CONSENT_VER="2026-11";
 
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);auth.languageCode='ru';
@@ -268,10 +281,14 @@ const nq=new URLSearchParams(location.search).get('next');
 const NEXT=(nq&&nq.startsWith(SITE))?nq:AFTER_LOGIN;
 $('yr').textContent=new Date().getFullYear();
 class UE extends Error{}
+class NeedFinish extends Error{}
+async function nickTaken(n){try{return(await getDoc(doc(db,'usernames',n.toLowerCase()))).exists()}catch(e){return false}} // проверка необязательна: занятость всё равно проверяет сервер
 const TS_KEY="0x4AAAAAACJJ-EXmOljL2_UU";let tsToken='',tsId=null;
 function mountTs(){if(tsId!==null||!window.turnstile)return;tsId=turnstile.render('#ts',{sitekey:TS_KEY,theme:'auto',language:'ru',callback:t=>{tsToken=t},'expired-callback':()=>{tsToken=''},'error-callback':()=>{tsToken=''}})}
 window.addEventListener('ts-ready',mountTs);mountTs();
-const tsReset=()=>{tsToken='';try{if(tsId!==null)turnstile.reset(tsId)}catch(e){}};
+let ts2=null;
+function mountTs2(){if(ts2!==null||!window.turnstile)return;ts2=turnstile.render('#ts2',{sitekey:TS_KEY,theme:'auto',language:'ru',callback:t=>{tsToken=t},'expired-callback':()=>{tsToken=''},'error-callback':()=>{tsToken=''}})}
+const tsReset=()=>{tsToken='';try{if(tsId!==null)turnstile.reset(tsId);if(ts2!==null)turnstile.reset(ts2)}catch(e){}};
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 // тема, меню
@@ -329,8 +346,8 @@ function locked(){try{const d=JSON.parse(ls.get(LK)||'{}');if(d.until&&d.until>D
 function bump(){try{const d=JSON.parse(ls.get(LK)||'{}');d.n=(d.n||0)+1;if(d.n>=5){d.until=Date.now()+300000;d.n=0}ls.set(LK,JSON.stringify(d))}catch(e){}}
 
 // ===== интерфейс =====
-let mode='login',busy=false,t0=Date.now(),redirected=false;
-function msg(t,k){const m=$('msg');m.className='msg'+(t?' '+(k||'err'):'');m.textContent=t||''}
+let mode='login',busy=false,t0=Date.now(),redirected=false,pendingFinish=null;
+function msg(t,k){for(const id of ['msg','fMsg']){const m=$(id);m.className='msg'+(t?' '+(k||'err'):'');m.textContent=t||''}}
 function setMode(m){mode=m;$('tLogin').classList.toggle('on',m==='login');$('tReg').classList.toggle('on',m==='reg');$('fLogin').classList.toggle('hide',m!=='login');$('fReg').classList.toggle('hide',m!=='reg');msg('');t0=Date.now();renderCont()}
 $('tLogin').onclick=()=>setMode('login');$('tReg').onclick=()=>setMode('reg');
 if(location.hash==='#register')setMode('reg');
@@ -338,7 +355,7 @@ document.querySelectorAll('.eye').forEach(b=>b.onclick=()=>{const p=$(b.dataset.
 document.querySelectorAll('[data-dev]').forEach(b=>b.onclick=()=>msg('Вход через '+b.dataset.dev+' пока в разработке. Используйте Google или почту.','info'));
 
 const ERR={'auth/invalid-email':'Некорректная почта','auth/user-not-found':'Неверная почта или пароль','auth/wrong-password':'Неверная почта или пароль','auth/invalid-credential':'Неверная почта или пароль','auth/email-already-in-use':'Эта почта уже зарегистрирована. Попробуйте войти','auth/weak-password':'Слишком слабый пароль','auth/too-many-requests':'Слишком много попыток. Подождите немного','auth/popup-closed-by-user':'Окно входа закрыто','auth/popup-blocked':'Браузер заблокировал окно. Разрешите всплывающие окна','auth/network-request-failed':'Нет соединения с сетью','auth/user-disabled':'Аккаунт заблокирован. Напишите в поддержку','auth/invalid-verification-code':'Неверный код из приложения','auth/code-expired':'Код устарел, повторите'};
-function fail(e){if(e instanceof UE)return msg(e.message);if(['auth/invalid-credential','auth/wrong-password','auth/user-not-found'].includes(e.code))bump();if(e.code==='auth/cancelled-popup-request')return;msg(ERR[e.code]||'Не удалось выполнить действие. Попробуйте ещё раз.')}
+function fail(e){if(e instanceof NeedFinish)return;if(e instanceof UE)return msg(e.message);if(['auth/invalid-credential','auth/wrong-password','auth/user-not-found'].includes(e.code))bump();if(e.code==='auth/cancelled-popup-request')return;{console.error('auth error',e);msg(ERR[e.code]||'Не удалось выполнить действие ('+(e.code||e.message||'ошибка')+'). Попробуйте ещё раз.')}}
 async function run(fn){if(busy)return;busy=true;document.querySelectorAll('.btn,.pbtn').forEach(b=>b.disabled=true);msg('');try{await fn()}catch(e){fail(e)}busy=false;document.querySelectorAll('.btn,.pbtn').forEach(b=>b.disabled=false);route(auth.currentUser)}
 
 // ===== «Продолжить как» =====
@@ -358,16 +375,17 @@ async function afterAuth(user,method,extra={}){
  let nick=user.displayName||'Игрок';
  try{
   const t=await user.getIdToken();
-  const r=await fetch(WORKER+'/session',{method:'POST',headers:{'Authorization':'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({method,captcha:tsToken,nickname:extra.nickname||null,consents:{type:extra.consents?'checkbox':'notice',age13:!!(extra.consents&&$('cAge').checked)},device:DEV(),tech:TECH()})});
-  const j=await r.json().catch(()=>({}));tsReset();
+  const r=await fetch(WORKER+'/session',{method:'POST',headers:{'Authorization':'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({method,captcha:tsToken,nickname:extra.nickname||null,consents:{type:extra.consents?'checkbox':'notice',age13:extra.age13===true||!!(extra.consents&&!extra.finish&&$('cAge').checked)},device:DEV(),tech:TECH()})});
+  const j=await r.json().catch(()=>({}));if(j.error!=='consent_required')tsReset();
   if(r.ok){nick=j.nickname||nick;await user.reload().catch(()=>{})}
-  else if(j.error==='nickname_taken'){await deleteUser(user).catch(()=>{});throw new UE('Этот псевдоним уже занят. Выберите другой.')}
-  else if(j.error==='captcha'){if(extra.nickname)await deleteUser(user).catch(()=>{});else await signOut(auth).catch(()=>{});throw new UE(j.message||'Пройдите проверку «Я не робот»')}
-  else if(j.error==='ip_limit'||j.error==='consent_required'){if(extra.nickname)await deleteUser(user).catch(()=>{});else await signOut(auth).catch(()=>{});throw new UE(j.message)}
+  else if(j.error==='nickname_taken'){if(!extra.finish)await deleteUser(user).catch(()=>{});throw new UE('Этот псевдоним уже занят. Выберите другой.')}
+  else if(j.error==='captcha'){if(extra.finish){}else if(extra.nickname)await deleteUser(user).catch(()=>{});else await signOut(auth).catch(()=>{});throw new UE(j.message||'Пройдите проверку «Я не робот»')}
+  else if(j.error==='consent_required'&&!extra.finish&&!extra.nickname){pendingFinish={user,method};throw new NeedFinish()}
+  else if(j.error==='ip_limit'||j.error==='consent_required'){if(extra.finish){}else if(extra.nickname)await deleteUser(user).catch(()=>{});else await signOut(auth).catch(()=>{});throw new UE(j.message)}
   else if(j.error==='banned'){await signOut(auth).catch(()=>{});throw new UE('Аккаунт заблокирован '+(j.until?'до '+new Date(j.until).toLocaleString('ru-RU'):'навсегда')+(j.reason?'. Причина: '+j.reason:''))}
   else if(j.error==='bad_email'||j.error==='bad_nickname'){await signOut(auth).catch(()=>{});throw new UE(j.message||'Эта почта не подходит')}
   else console.warn('session',j);
- }catch(e){if(e instanceof UE)throw e;console.warn('session',e)}
+ }catch(e){if(e instanceof UE||e instanceof NeedFinish)throw e;console.warn('session',e)}
  ls.set(LAST,JSON.stringify({n:nick,e:user.email||'',m:method}));
 }
 
@@ -406,7 +424,7 @@ $('fReg').addEventListener('submit',e=>{e.preventDefault();run(async()=>{
  if(p1!==p2)throw new UE('Пароли не совпадают');
  if(!consentOk())throw new UE('Нужно отметить все согласия и подтвердить возраст 13+');
  if(!tsToken)throw new UE('Дождитесь проверки «Я не робот» (над формой) и повторите');
- if((await getDoc(doc(db,'usernames',nick.toLowerCase()))).exists())throw new UE('Этот псевдоним уже занят');
+ if((await nickTaken(nick)))throw new UE('Этот псевдоним уже занят');
  const c=await createUserWithEmailAndPassword(auth,email,p1);
  await updateProfile(c.user,{displayName:nick}).catch(()=>{});
  await afterAuth(c.user,'email',{nickname:nick,consents:consentObj('checkbox')});
@@ -428,8 +446,20 @@ $('vResend').onclick=async()=>{const u=auth.currentUser;if(!u||cd)return;try{awa
 $('vOut').onclick=$('logout').onclick=()=>signOut(auth);
 
 // ===== показ нужного экрана =====
+$('fOk').onclick=()=>run(async()=>{
+ const pf=pendingFinish;if(!pf)return;
+ const nick=$('fNick').value.trim();let er=checkNick(nick);if(er)throw new UE(er);
+ if(!($('fT').checked&&$('fD').checked&&$('fA').checked))throw new UE('Нужно отметить все согласия и подтвердить возраст 13+');
+ if(!tsToken)throw new UE('Дождитесь проверки «Я не робот» и повторите');
+ if((await nickTaken(nick)))throw new UE('Этот псевдоним уже занят');
+ await afterAuth(pf.user,pf.method,{nickname:nick,consents:{},age13:true,finish:true});
+ pendingFinish=null;
+});
+$('fOut').onclick=()=>{pendingFinish=null;signOut(auth)};
 function route(u){
  if(busy)return;
+ const pf=!!(pendingFinish&&u);$('finishView').classList.toggle('hide',!pf);
+ if(pf){['authView','verifyView','doneView'].forEach(i=>$(i).classList.add('hide'));mountTs2();return}
  $('authView').classList.toggle('hide',!!u);
  $('verifyView').classList.toggle('hide',!(u&&!u.emailVerified));
  $('doneView').classList.toggle('hide',!(u&&u.emailVerified));
@@ -438,7 +468,13 @@ function route(u){
  const n=u.displayName||'Игрок';$('uName').textContent='Привет, '+n+'!';$('uAv').textContent=n.charAt(0).toUpperCase();$('goHome').href=NEXT;
  if(!redirected){redirected=true;setTimeout(()=>{if(auth.currentUser&&auth.currentUser.emailVerified)location.href=NEXT},1500)}
 }
-onAuthStateChanged(auth,u=>route(u));
+let profChecked=false;
+onAuthStateChanged(auth,async u=>{
+ if(!u){profChecked=false;pendingFinish=null;route(null);return}
+ if(!profChecked&&!busy){profChecked=true;
+  try{const t=await u.getIdToken(),r=await fetch(WORKER+'/account/me',{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:'{}'});if(r.ok){const j=await r.json();if(j.me===null)pendingFinish={user:u,method:u.providerData.some(x=>x.providerId==='google.com')?'google':'email'}}}catch(e){}}
+ route(u)
+});
 </script>
 </body>
 </html>
