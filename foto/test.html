@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1976d2">
+  <title>Тест PWA</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+      background: #f5f5f5;
+      text-align: center;
+    }
+    button {
+      padding: 14px 24px;
+      font-size: 16px;
+      background: #1976d2;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Моё тестовое PWA</h1>
+  <p id="status">Проверка режима...</p>
+  <button id="installBtn" style="display:none;">Установить приложение</button>
+
+  <script>
+    // 1. Встроенный манифест и SVG-иконка (всё внутри одного файла)
+    const iconSvg = `<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="100" fill="#1976d2"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="white" font-size="220" font-family="sans-serif">PWA</text></svg>`;
+    const iconUrl = 'data:image/svg+xml;base64,' + btoa(iconSvg);
+
+    const manifest = {
+      name: "Тестовое PWA приложение",
+      short_name: "Тест PWA",
+      start_url: location.href,
+      display: "standalone",
+      background_color: "#f5f5f5",
+      theme_color: "#1976d2",
+      icons: [
+        { src: iconUrl, sizes: "192x192", type: "image/svg+xml" },
+        { src: iconUrl, sizes: "512x512", type: "image/svg+xml" }
+      ]
+    };
+
+    const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+    const link = document.createElement('link');
+    link.rel = 'manifest';
+    link.href = URL.createObjectURL(manifestBlob);
+    document.head.appendChild(link);
+
+    // 2. Показ кнопки установки на Android / ПК
+    let deferredPrompt;
+    const installBtn = document.getElementById('installBtn');
+    const status = document.getElementById('status');
+
+    if (window.matchMedia('(display-mode: standalone)').matches) {
+      status.textContent = 'Запущено как установленное приложение!';
+    } else {
+      status.textContent = 'Открыто в браузере. Можно установить на экран.';
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.style.display = 'inline-block';
+    });
+
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.style.display = 'none';
+    });
+  </script>
+
+</body>
+</html>
