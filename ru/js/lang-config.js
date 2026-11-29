@@ -1,618 +1,463 @@
-// lang-selector.js - Выбор языка с таймером 24 часа
+// lang-selector.js — Метро New · выбор языка
+// Версия: 2.0.0
+// Один статический файл, сервер не нужен.
+// Подключайте ПОСЛЕ cookies.js:  <script src=".../cookies.js"></script> <script src=".../lang-selector.js"></script>
+//
+// Как хранится выбор (согласовано с cookies.js):
+//   есть согласие на «функциональные» cookie  → localStorage (на rememberDays дней), cookies.js продублирует в cookie
+//   согласия нет / отказ                      → sessionStorage (до закрытия вкладки)
+// Ключи: metro_new_language (язык), metro_new_language_selected (время выбора). Старые ключи
+// metro_lang_selected / metro_lang_timer_start читаются и удаляются.
+//
+// Своя кнопка «Язык» в шапке сайта:  <button onclick="LangSelector.show()">Язык</button>
 
-(function() {
+(function (window, document) {
     'use strict';
 
-    console.log('🌐 Language Selector загружен');
+    if (window.LangSelector && window.LangSelector.version) return; // защита от двойной загрузки
 
-    // ========== КОНФИГ ==========
-    const CONFIG = {
-        // Ключи для localStorage
-        STORAGE_KEY: 'metro_lang_selected',
-        TIMER_KEY: 'metro_lang_timer_start',
-        HIDE_KEY: 'metro_lang_hidden',
+    // ========== КОНФИГУРАЦИЯ ==========
+    const CONFIG = Object.freeze({
+        version: '2.0.0',
+        rememberDays: 365,        // как долго помнить выбор (раньше в тексте было «24 часа», а в коде 365 дней)
+        autoRedirect: true,       // с сохранённым языком переводить страницу на нужную языковую версию
+        baseUrl: 'https://kirill12633.github.io/Metro.New.Official/'
+    });
 
-        // Таймер (24 часа в миллисекундах)
-        TIMER_DURATION: 365 * 24 * 60 * 60 * 1000,
+    const LANGS = {
+        ru: { name: 'Русский', en: 'Russian', available: true },
+        en: { name: 'English', en: 'English', available: true },
+        uk: { name: 'Українська', en: 'Ukrainian', available: false },
+        kk: { name: 'Қазақша', en: 'Kazakh', available: false },
+        be: { name: 'Беларуская', en: 'Belarusian', available: false },
+        de: { name: 'Deutsch', en: 'German', available: false },
+        es: { name: 'Español', en: 'Spanish', available: false },
+        fr: { name: 'Français', en: 'French', available: false },
+        zh: { name: '中文', en: 'Chinese', available: false },
+        ja: { name: '日本語', en: 'Japanese', available: false }
+    };
+    Object.keys(LANGS).forEach(function (k) { Object.freeze(LANGS[k]); });
+    Object.freeze(LANGS);
+    const CODES = Object.keys(LANGS);
 
-        // Доступные языки
-        languages: {
-            ru: { name: 'Русский', flag: '🇷🇺', available: true },
-            en: { name: 'English', flag: '🇬🇧', available: true },
-            uk: { name: 'Українська', flag: '🇺🇦', available: false },
-            kk: { name: 'Қазақша', flag: '🇰🇿', available: false },
-            be: { name: 'Беларуская', flag: '🇧🇾', available: false },
-            de: { name: 'Deutsch', flag: '🇩🇪', available: false },
-            es: { name: 'Español', flag: '🇪🇸', available: false },
-            fr: { name: 'Français', flag: '🇫🇷', available: false },
-            zh: { name: '中文', flag: '🇨🇳', available: false },
-            ja: { name: '日本語', flag: '🇯🇵', available: false }
+    const KEY_LANG = 'metro_new_language';
+    const KEY_TS = 'metro_new_language_selected';
+    const LEGACY_LANG = 'metro_lang_selected';
+    const LEGACY_TS = 'metro_lang_timer_start';
+    const KEY_REDIRECTED = 'metro_lang_redirected';
+
+    // ========== ТЕКСТЫ ==========
+    const STR = {
+        ru: {
+            title: 'Выберите язык',
+            sub: 'Choose your language',
+            close: 'Закрыть',
+            soon: 'Скоро',
+            forYou: 'Для вас',
+            current: 'Выбран',
+            wip: 'Этот язык пока в разработке',
+            chosen: 'Выбран язык: ',
+            hintPersist: 'Выбор запомнится на год',
+            hintSession: 'Выбор действует, пока открыта вкладка: функциональные cookie не разрешены',
+            hintMemory: 'Браузер блокирует хранение данных: выбор действует только на этой странице'
         },
-
-        // Соответствие языков для переадресации
-        paths: {
-            ru: 'https://kirill12633.github.io/Metro.New.Official/ru/',
-            en: 'https://kirill12633.github.io/Metro.New.Official/en/',
-            uk: 'https://kirill12633.github.io/Metro.New.Official/uk/',
-            kk: 'https://kirill12633.github.io/Metro.New.Official/kk/',
-            be: 'https://kirill12633.github.io/Metro.New.Official/be/',
-            de: 'https://kirill12633.github.io/Metro.New.Official/de/',
-            es: 'https://kirill12633.github.io/Metro.New.Official/es/',
-            fr: 'https://kirill12633.github.io/Metro.New.Official/fr/',
-            zh: 'https://kirill12633.github.io/Metro.New.Official/zh/',
-            ja: 'https://kirill12633.github.io/Metro.New.Official/ja/'
+        en: {
+            title: 'Choose your language',
+            sub: 'Выберите язык',
+            close: 'Close',
+            soon: 'Soon',
+            forYou: 'For you',
+            current: 'Selected',
+            wip: 'This language is still in development',
+            chosen: 'Language selected: ',
+            hintPersist: 'Your choice is remembered for a year',
+            hintSession: 'Your choice lasts while this tab is open: functional cookies are not allowed',
+            hintMemory: 'Your browser blocks storage: the choice only lasts on this page'
         }
     };
 
-    // ========== ОСНОВНЫЕ ФУНКЦИИ ==========
+    function browserLang() {
+        const l = ((navigator.language || navigator.userLanguage || 'en') + '').slice(0, 2).toLowerCase();
+        return LANGS[l] ? l : 'en';
+    }
+    function uiLang() {
+        const p = pageLang();
+        if (p === 'ru' || p === 'en') return p;
+        return browserLang() === 'ru' ? 'ru' : 'en';
+    }
+    function t(key) { return STR[uiLang()][key]; }
 
-    // Получить сохранённый язык
-    function getSavedLanguage() {
+    // ========== ХРАНИЛИЩЕ ==========
+    function store(name) { try { return window[name]; } catch (e) { return null; } }
+
+    function persistentAllowed() {
+        const M = window.MetroNewCookies;
+        if (!M || typeof M.hasConsent !== 'function') return true;   // cookies.js не подключён — ограничений нет
+        return M.hasConsent('functional') === true;
+    }
+
+    function readFrom(st, kLang, kTs) {
+        if (!st) return null;
         try {
-            return localStorage.getItem(CONFIG.STORAGE_KEY);
-        } catch(e) {
-            return null;
-        }
+            const lang = st.getItem(kLang);
+            if (!lang) return null;
+            const ts = parseInt(st.getItem(kTs), 10);
+            return { lang: lang, ts: isFinite(ts) ? ts : null };
+        } catch (e) { return null; }
     }
 
-    // Сохранить язык
-    function saveLanguage(lang) {
-        try {
-            localStorage.setItem(CONFIG.STORAGE_KEY, lang);
-            localStorage.setItem(CONFIG.TIMER_KEY, Date.now().toString());
-            return true;
-        } catch(e) {
-            return false;
-        }
-    }
-
-    // Получить время начала таймера
-    function getTimerStart() {
-        try {
-            return parseInt(localStorage.getItem(CONFIG.TIMER_KEY), 10);
-        } catch(e) {
-            return null;
-        }
-    }
-
-    // Проверить, прошло ли 24 часа
-    function isTimerExpired() {
-        const timerStart = getTimerStart();
-        if (!timerStart) return true;
-        return (Date.now() - timerStart) >= CONFIG.TIMER_DURATION;
-    }
-
-    // Проверить, нужно ли показывать модалку
-    function shouldShowModal() {
-        const savedLang = getSavedLanguage();
-
-        // Если язык не выбран — показываем
-        if (!savedLang) return true;
-
-        // Если таймер истёк — показываем
-        if (isTimerExpired()) return true;
-
-        // Иначе не показываем
-        return false;
-    }
-
-    // Получить язык браузера
-    function getBrowserLanguage() {
-        const browserLang = navigator.language || navigator.userLanguage || 'en';
-        if (browserLang.startsWith('ru')) return 'ru';
-        if (browserLang.startsWith('uk')) return 'uk';
-        if (browserLang.startsWith('kk')) return 'kk';
-        if (browserLang.startsWith('be')) return 'be';
-        if (browserLang.startsWith('de')) return 'de';
-        if (browserLang.startsWith('es')) return 'es';
-        if (browserLang.startsWith('fr')) return 'fr';
-        if (browserLang.startsWith('zh')) return 'zh';
-        if (browserLang.startsWith('ja')) return 'ja';
-        return 'en';
-    }
-
-    // ========== ПЕРЕАДРЕСАЦИЯ ==========
-
-    function redirectToLanguage(lang) {
-        const targetUrl = CONFIG.paths[lang];
-        if (!targetUrl) return false;
-
-        const currentUrl = window.location.href;
-        if (currentUrl.includes(CONFIG.paths[lang]) || currentUrl === targetUrl) {
-            return false;
-        }
-
-        // Не перенаправляем на странице выбора языка
-        if (currentUrl.includes('/language/')) {
-            return false;
-        }
-
-        window.location.href = targetUrl;
+    function validChoice(c) {
+        if (!c || !Object.prototype.hasOwnProperty.call(LANGS, c.lang) || !LANGS[c.lang].available) return false;
+        if (c.ts !== null && Date.now() - c.ts > CONFIG.rememberDays * 86400000) return false;   // срок вышел
         return true;
     }
 
-    // ========== ВЫБОР ЯЗЫКА ==========
+    let memChoice = null;   // последний выбор на этой странице (всегда новее хранилища)
 
-    function selectLanguage(lang) {
-        const langData = CONFIG.languages[lang];
-        if (!langData) return;
-
-        // Проверяем доступность
-        if (!langData.available) {
-            showToast('🚧 Этот язык пока в разработке', 'warning');
-            return;
-        }
-
-        // Сохраняем язык
-        saveLanguage(lang);
-
-        // Скрываем модалку
-        hideModal();
-
-        // Показываем уведомление
-        showToast(`🌐 Выбран язык: ${langData.name}`, 'success');
-
-        // Перенаправляем
-        setTimeout(() => {
-            redirectToLanguage(lang);
-        }, 500);
+    function readChoice() {
+        const cands = [
+            memChoice,
+            readFrom(store('localStorage'), KEY_LANG, KEY_TS),
+            readFrom(store('sessionStorage'), KEY_LANG, KEY_TS),
+            readFrom(store('localStorage'), LEGACY_LANG, LEGACY_TS)
+        ];
+        for (let i = 0; i < cands.length; i++) if (validChoice(cands[i])) return cands[i];
+        return null;
     }
 
-    // ========== МОДАЛЬНОЕ ОКНО ==========
-
-    function createModal() {
-        // Удаляем старую модалку если есть
-        const oldModal = document.getElementById('metroLangModal');
-        if (oldModal) oldModal.remove();
-
-        // Строим список языков
-        let langHTML = '';
-        for (const [code, data] of Object.entries(CONFIG.languages)) {
-            const status = data.available ? '✅' : '🚧';
-            const statusClass = data.available ? '' : 'disabled';
-            langHTML += `
-                <button class="lang-btn ${statusClass}" onclick="window.LangSelector.select('${code}')">
-                    <span class="flag">${data.flag}</span>
-                    ${data.name}
-                    <span class="status ${data.available ? '' : 'dev'}">${status}</span>
-                </button>
-            `;
-        }
-
-        const modalHTML = `
-            <div id="metroLangModal" class="lang-overlay active">
-                <div class="lang-modal">
-                    <div class="lang-icon">
-                        <i class="fas fa-language"></i>
-                    </div>
-                    <div class="lang-title">Выберите язык</div>
-                    <div class="lang-subtitle">Choose your preferred language</div>
-
-                    <div class="lang-timer" id="langTimer">
-                        <i class="fas fa-clock"></i>
-                        <span id="timerText">Доступно 24:00:00</span>
-                    </div>
-
-                    <div class="lang-grid">
-                        ${langHTML}
-                    </div>
-
-                    <div class="lang-hint">
-                        <i class="fas fa-save"></i> Выбор сохраняется на 24 часа
-                    </div>
-                </div>
-            </div>
-        `;
-
-        document.body.insertAdjacentHTML('beforeend', modalHTML);
-
-        // Добавляем стили (если ещё нет)
-        injectStyles();
-
-        // Запускаем таймер
-        startTimer();
-
-        // Закрытие по клику вне модалки
-        const overlay = document.getElementById('metroLangModal');
-        overlay.addEventListener('click', function(e) {
-            if (e.target === this) {
-                // Если язык уже выбран — можно закрыть
-                if (getSavedLanguage()) {
-                    hideModal();
-                }
-            }
-        });
-
-        // Закрытие по ESC (только если язык уже выбран)
-        document.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape' && getSavedLanguage()) {
-                hideModal();
-            }
-        });
+    function removeKeys(st, keys) {
+        if (!st) return;
+        keys.forEach(function (k) { try { st.removeItem(k); } catch (e) { /* ignore */ } });
     }
 
-    function showModal() {
-        const existing = document.getElementById('metroLangModal');
-        if (existing) {
-            existing.classList.add('active');
-            existing.style.display = 'flex';
-            startTimer();
-        } else {
-            createModal();
+    // Возвращает, где сохранено: 'local' | 'session' | 'memory'
+    function saveChoice(lang) {
+        const ts = Date.now();
+        memChoice = { lang: lang, ts: ts };
+        const names = persistentAllowed() ? ['localStorage', 'sessionStorage'] : ['sessionStorage'];
+        let mode = 'memory';
+        for (let i = 0; i < names.length; i++) {
+            const st = store(names[i]);
+            if (!st) continue;
+            try {
+                st.setItem(KEY_LANG, lang);
+                st.setItem(KEY_TS, String(ts));
+                if (st.getItem(KEY_LANG) !== lang) continue;
+                mode = names[i] === 'localStorage' ? 'local' : 'session';
+                removeKeys(store(names[i] === 'localStorage' ? 'sessionStorage' : 'localStorage'), [KEY_LANG, KEY_TS]);
+                break;
+            } catch (e) { /* пробуем следующее хранилище */ }
         }
-        document.body.style.overflow = 'hidden';
+        removeKeys(store('localStorage'), [LEGACY_LANG, LEGACY_TS]);
+        const M = window.MetroNewCookies;
+        if (mode === 'local' && M && typeof M.syncLanguage === 'function') M.syncLanguage();
+        return mode;
+    }
+
+    // Посетитель дал согласие на функциональные cookie уже ПОСЛЕ выбора языка — переносим выбор в постоянное хранилище
+    window.addEventListener('metronew:consent', function () {
+        if (!persistentAllowed()) return;
+        const ss = store('sessionStorage'), ls = store('localStorage');
+        try {
+            const l = ss && ss.getItem(KEY_LANG);
+            if (l && LANGS[l] && ls && !ls.getItem(KEY_LANG)) {
+                ls.setItem(KEY_LANG, l);
+                ls.setItem(KEY_TS, ss.getItem(KEY_TS) || String(Date.now()));
+                removeKeys(ss, [KEY_LANG, KEY_TS]);
+                if (window.MetroNewCookies && window.MetroNewCookies.syncLanguage) window.MetroNewCookies.syncLanguage();
+            }
+        } catch (e) { /* ignore */ }
+    });
+
+    // ========== АДРЕСА И ПЕРЕХОД ==========
+    // Языковая папка сразу после /Metro.New.Official/ (или в корне при локальной проверке)
+    const PATH_RE = new RegExp('^(.*\\/Metro\\.New\\.Official)?\\/(' + CODES.join('|') + ')(\\/|$)');
+
+    function pageLang() {
+        const m = window.location.pathname.match(PATH_RE);
+        return m ? m[2] : null;
+    }
+
+    function baseHref() {
+        const p = window.location.pathname;
+        const i = p.indexOf('/Metro.New.Official/');
+        return i !== -1 ? window.location.origin + p.slice(0, i) + '/Metro.New.Official/' : CONFIG.baseUrl;
+    }
+
+    function rootUrl(lang) { return baseHref() + lang + '/'; }
+
+    // Та же страница на другом языке (если она в языковой папке)
+    function deepUrl(lang) {
+        if (!pageLang()) return null;
+        const path = window.location.pathname.replace(PATH_RE, function (all, pre, l, tail) {
+            return (pre || '') + '/' + lang + tail;
+        });
+        return window.location.origin + path + window.location.search + window.location.hash;
+    }
+
+    // Переходит на ту же страницу на нужном языке; если её нет — на главную языка
+    function goTo(lang) {
+        if (pageLang() === lang) return;
+        const root = rootUrl(lang);
+        const deep = deepUrl(lang);
+        if (!deep || typeof window.fetch !== 'function') { window.location.assign(root); return; }
+        let timer = null;
+        const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+        if (ctrl) timer = setTimeout(function () { ctrl.abort(); }, 2500);
+        window.fetch(deep, { method: 'HEAD', cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+            .then(function (r) { clearTimeout(timer); window.location.assign(r.ok ? deep : root); })
+            .catch(function () { clearTimeout(timer); window.location.assign(root); });
+    }
+
+    function maybeRedirect(lang) {
+        if (!CONFIG.autoRedirect) return;
+        if (window.location.pathname.indexOf('/language/') !== -1) return;
+        if (pageLang() === lang) return;
+        const ss = store('sessionStorage');
+        try {                                              // один раз за сессию, чтобы не зацикливаться
+            if (ss && ss.getItem(KEY_REDIRECTED)) return;
+            if (ss) ss.setItem(KEY_REDIRECTED, '1');
+        } catch (e) { /* ignore */ }
+        goTo(lang);
+    }
+
+    // ========== ИНТЕРФЕЙС (Shadow DOM, стили сайта, без innerHTML и внешних иконок) ==========
+    function h(tag, attrs) {
+        const n = document.createElement(tag);
+        const a = attrs || {};
+        Object.keys(a).forEach(function (k) {
+            const v = a[k];
+            if (v === false || v == null) return;
+            if (k === 'class') n.className = v;
+            else if (k === 'text') n.textContent = v;
+            else if (k.indexOf('on') === 0) n.addEventListener(k.slice(2), v);
+            else n.setAttribute(k, v === true ? '' : v);
+        });
+        for (let i = 2; i < arguments.length; i++) {
+            [].concat(arguments[i]).forEach(function (c) { if (c != null) n.append(c); });
+        }
+        return n;
+    }
+
+    // Переменные сайта наследуются в Shadow DOM — светлая/тёмная тема подхватывается сама
+    const CSS = `
+        :host { all: initial; }
+        *, *::before, *::after { box-sizing: border-box; }
+        .root {
+            --c-bg: var(--bg-card, #182444); --c-bg2: var(--bg-secondary, #131c33);
+            --c-tx: var(--text-primary, #f2f4fa); --c-tx2: var(--text-secondary, #a6b0cc); --c-tx3: var(--text-tertiary, #77819e);
+            --c-ac: var(--accent, #FFD700); --c-acl: var(--accent-light, rgba(255,215,0,.15)); --c-acg: var(--accent-glow, rgba(255,215,0,.2));
+            --c-bl: var(--blue, #4d94ff); --c-gr: var(--green, #34a853); --c-grl: var(--green-light, rgba(52,168,83,.15));
+            --c-bd: var(--border, #253460); --c-sh: var(--shadow-lg, 0 16px 40px rgba(0,0,0,.6));
+            --c-r: var(--radius, 12px); --c-rx: var(--radius-xl, 20px);
+            font-family: 'Montserrat', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+            color: var(--c-tx); font-size: 14px; line-height: 1.6;
+        }
+        button { font: inherit; }
+        button:focus-visible, .ttl:focus-visible { outline: 3px solid var(--c-bl); outline-offset: 2px; }
+        .grad { background: linear-gradient(135deg, var(--c-tx), var(--c-ac)); -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent; background-clip: text; }
+
+        .ov { position: fixed; inset: 0; z-index: 2147483500; display: flex; align-items: center; justify-content: center;
+            padding: 16px; background: rgba(10,12,20,.74); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+            animation: fade .3s ease; }
+        .modal { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 560px; max-height: 94vh;
+            overflow: hidden; background: var(--c-bg); border: 1px solid var(--c-bd); border-radius: var(--c-rx);
+            box-shadow: var(--c-sh), 0 20px 60px var(--c-acg); animation: pop .45s cubic-bezier(.34, 1.4, .64, 1); }
+        .modal::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; z-index: 1;
+            background: linear-gradient(90deg, var(--c-ac), var(--c-bl)); }
+
+        .head { position: relative; flex: none; padding: 32px 28px 4px; text-align: center; }
+        .hico { width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 18px; display: flex; align-items: center;
+            justify-content: center; font-size: 1.9rem; background: var(--c-acl);
+            border: 1px solid color-mix(in srgb, var(--c-ac) 30%, transparent); }
+        .ttl { margin: 0 0 4px; font-size: 1.8rem; font-weight: 800; letter-spacing: -.7px; line-height: 1.2; }
+        .sub { margin: 0; color: var(--c-tx2); font-size: .92rem; font-weight: 500; }
+        .x { position: absolute; top: 16px; right: 16px; width: 44px; height: 44px; border-radius: 50%; background: transparent;
+            border: 1px solid var(--c-bd); color: var(--c-tx2); font-size: 1.4rem; line-height: 1; cursor: pointer; transition: all .2s; }
+        .x:hover { border-color: var(--c-ac); color: var(--c-ac); transform: rotate(90deg); }
+
+        .grid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 20px 28px 8px;
+            -webkit-overflow-scrolling: touch; }
+        .lang { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; text-align: left; cursor: pointer;
+            color: var(--c-tx); background: var(--c-bg2); border: 1px solid var(--c-bd); border-radius: var(--c-r); transition: all .25s ease; }
+        .lang:hover { border-color: var(--c-ac); transform: translateY(-3px); box-shadow: 0 10px 30px var(--c-acg); }
+        .lang.current { border-color: var(--c-ac); background: var(--c-acl); }
+        .lang[aria-disabled="true"] { opacity: .6; cursor: not-allowed; }
+        .lang[aria-disabled="true"]:hover { transform: none; box-shadow: none; border-color: var(--c-bd); }
+        .code { flex: none; width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+            background: var(--c-acl); color: var(--c-ac); font-weight: 800; font-size: .82rem; letter-spacing: .6px; text-transform: uppercase; }
+        .nm { flex: 1; min-width: 0; font-weight: 700; font-size: .93rem; line-height: 1.3; }
+        .nm small { display: block; font-weight: 500; font-size: .72rem; color: var(--c-tx3); }
+        .tag { flex: none; padding: 3px 9px; border-radius: 50px; font-size: .64rem; font-weight: 800; letter-spacing: .3px; white-space: nowrap; }
+        .tag.you { background: var(--c-grl); color: var(--c-gr); }
+        .tag.soon, .tag.cur { background: var(--c-acl); color: var(--c-ac); }
+
+        .foot { flex: none; padding: 12px 28px 24px; text-align: center; }
+        .hint { margin: 0; color: var(--c-tx3); font-size: .78rem; font-weight: 500; }
+
+        .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 2147483600; width: max-content;
+            max-width: min(92%, 440px); padding: 12px 24px; text-align: center; font-weight: 700; font-size: .86rem;
+            background: var(--c-bg); color: var(--c-tx); border: 1px solid var(--c-ac); border-radius: 50px;
+            box-shadow: var(--c-sh), 0 8px 30px var(--c-acg); animation: fade .25s ease; }
+
+        @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes pop { from { transform: scale(.93) translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+        @media (max-width: 560px) {
+            .head { padding: 26px 18px 2px; } .grid { grid-template-columns: 1fr; padding: 16px 18px 6px; gap: 8px; }
+            .foot { padding: 10px 18px 20px; } .ttl { font-size: 1.5rem; }
+        }
+        @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+    `;
+
+    let host = null, shadow = null, overlay = null, releaseTrap = null, lastFocus = null,
+        prevOverflow = '', toastTimer = null, lastMode = 'local';
+
+    function showToast(msg) {
+        if (!shadow) return;
+        const old = shadow.querySelector('.toast');
+        if (old) old.remove();
+        const el = h('div', { class: 'toast', role: 'status', text: msg });
+        shadow.append(el);
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.remove(); }, 3000);
+    }
+
+    function hintText() {
+        if (lastMode === 'memory') return t('hintMemory');
+        return persistentAllowed() ? t('hintPersist') : t('hintSession');
+    }
+
+    function trapFocus(container, onClose) {
+        function onKey(e) {
+            if (e.key === 'Escape') { e.preventDefault(); if (onClose) onClose(); return; }
+            if (e.key !== 'Tab') return;
+            const f = Array.from(container.querySelectorAll('button'));
+            if (!f.length) return;
+            const first = f[0], last = f[f.length - 1], active = shadow.activeElement;
+            if (e.shiftKey && (active === first || !container.contains(active))) { e.preventDefault(); last.focus(); }
+            else if (!e.shiftKey && (active === last || !container.contains(active))) { e.preventDefault(); first.focus(); }
+        }
+        document.addEventListener('keydown', onKey, true);
+        return function () { document.removeEventListener('keydown', onKey, true); };
     }
 
     function hideModal() {
-        const modal = document.getElementById('metroLangModal');
-        if (modal) {
-            modal.classList.remove('active');
-            modal.style.display = 'none';
+        if (!overlay) return;
+        if (releaseTrap) { releaseTrap(); releaseTrap = null; }
+        const toastLeft = shadow.querySelector('.toast');       // уведомление дойдёт до конца, окно уходит сразу
+        if (toastLeft) {
+            const th = document.createElement('div');
+            const sh = th.attachShadow({ mode: 'open' });
+            sh.append(h('style', { text: CSS }), h('div', { class: 'root' }, toastLeft));
+            document.body.appendChild(th);
+            setTimeout(function () { th.remove(); }, 3000);
         }
-        document.body.style.overflow = '';
+        host.remove();
+        host = shadow = overlay = null;
+        document.documentElement.style.overflow = prevOverflow;
+        if (lastFocus && lastFocus.focus && lastFocus.isConnected) lastFocus.focus();
+        lastFocus = null;
     }
 
-    // ========== ТАЙМЕР ==========
-
-    let timerInterval = null;
-
-    function startTimer() {
-        // Останавливаем старый таймер
-        if (timerInterval) {
-            clearInterval(timerInterval);
-            timerInterval = null;
-        }
-
-        const timerText = document.getElementById('timerText');
-        if (!timerText) return;
-
-        // Получаем оставшееся время
-        const timerStart = getTimerStart();
-        let timeLeft = CONFIG.TIMER_DURATION;
-
-        if (timerStart) {
-            const elapsed = Date.now() - timerStart;
-            timeLeft = Math.max(0, CONFIG.TIMER_DURATION - elapsed);
-        }
-
-        // Обновляем сразу
-        updateTimerDisplay(timeLeft);
-
-        // Запускаем интервал
-        timerInterval = setInterval(function() {
-            timeLeft -= 1000;
-            if (timeLeft < 0) timeLeft = 0;
-            updateTimerDisplay(timeLeft);
-
-            if (timeLeft <= 0) {
-                clearInterval(timerInterval);
-                timerInterval = null;
-                timerText.textContent = '⏰ Время вышло, выберите язык заново';
-                timerText.style.color = '#FFD700';
-            }
-        }, 1000);
-    }
-
-    function updateTimerDisplay(milliseconds) {
-        const timerText = document.getElementById('timerText');
-        if (!timerText) return;
-
-        if (milliseconds <= 0) {
-            timerText.textContent = '⏰ Время вышло, выберите язык заново';
+    function showModal() {
+        if (overlay) return;
+        if (!document.body) {
+            document.addEventListener('DOMContentLoaded', showModal, { once: true });
             return;
         }
+        lastFocus = document.activeElement;
+        const choice = readChoice();
+        const dismissible = !!choice;                            // пока язык не выбран — закрыть нельзя
+        const suggested = browserLang();
 
-        const totalSeconds = Math.floor(milliseconds / 1000);
-        const hours = Math.floor(totalSeconds / 3600);
-        const minutes = Math.floor((totalSeconds % 3600) / 60);
-        const seconds = totalSeconds % 60;
+        const buttons = CODES.map(function (code) {
+            const data = LANGS[code];
+            const isCurrent = choice ? choice.lang === code : false;
+            const tag = !data.available ? h('span', { class: 'tag soon', text: t('soon') })
+                : isCurrent ? h('span', { class: 'tag cur', text: t('current') })
+                : (!choice && code === suggested) ? h('span', { class: 'tag you', text: t('forYou') }) : null;
+            const btn = h('button', {
+                class: 'lang' + (isCurrent ? ' current' : ''), type: 'button',
+                'aria-disabled': data.available ? false : 'true', 'aria-current': isCurrent ? 'true' : false
+            },
+                h('span', { class: 'code', 'aria-hidden': 'true', text: code }),
+                h('span', { class: 'nm' }, data.name, h('small', { text: data.en })),
+                tag
+            );
+            btn.addEventListener('click', function () { selectLanguage(code); });
+            return btn;
+        });
 
-        timerText.textContent =
-            `Доступно ${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+        const title = h('h2', { class: 'ttl grad', id: 'ls-t', tabindex: '-1', text: t('title') });
+        const closeBtn = dismissible
+            ? h('button', { class: 'x', type: 'button', 'aria-label': t('close'), text: '×', onclick: hideModal }) : null;
+
+        const modal = h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ls-t' },
+            h('div', { class: 'head' },
+                closeBtn,
+                h('div', { class: 'hico', 'aria-hidden': 'true', text: '🌐' }),
+                title,
+                h('p', { class: 'sub', text: t('sub') })
+            ),
+            h('div', { class: 'grid', role: 'group', 'aria-label': t('title') }, buttons),
+            h('div', { class: 'foot' }, h('p', { class: 'hint', id: 'ls-hint', text: hintText() }))
+        );
+
+        overlay = h('div', { class: 'ov' }, modal);
+        if (dismissible) overlay.addEventListener('click', function (e) { if (e.target === overlay) hideModal(); });
+
+        host = document.createElement('div');
+        host.id = 'metro-lang-root';
+        shadow = host.attachShadow({ mode: 'open' });
+        shadow.append(h('style', { text: CSS }), h('div', { class: 'root' }, overlay));
+        document.body.appendChild(host);
+
+        prevOverflow = document.documentElement.style.overflow;
+        document.documentElement.style.overflow = 'hidden';
+        releaseTrap = trapFocus(modal, dismissible ? hideModal : null);
+        title.focus();
     }
 
-    // ========== СТИЛИ ==========
+    // ========== ВЫБОР ==========
+    function selectLanguage(lang) {
+        if (!Object.prototype.hasOwnProperty.call(LANGS, lang)) return false;
+        const data = LANGS[lang];
+        if (!data.available) { showToast(t('wip')); return false; }
 
-    function injectStyles() {
-        if (document.getElementById('metroLangStyles')) return;
-
-        const styles = document.createElement('style');
-        styles.id = 'metroLangStyles';
-        styles.textContent = `
-            /* ===== МОДАЛЬНОЕ ОКНО ВЫБОРА ЯЗЫКА ===== */
-            .lang-overlay {
-                position: fixed;
-                top: 0;
-                left: 0;
-                width: 100%;
-                height: 100%;
-                background: rgba(13, 21, 38, 0.92);
-                display: none;
-                align-items: center;
-                justify-content: center;
-                z-index: 100000;
-                backdrop-filter: blur(12px);
-                animation: langFadeIn 0.4s ease;
-            }
-            .lang-overlay.active {
-                display: flex;
-            }
-
-            .lang-modal {
-                background: linear-gradient(145deg, #182444, #0d1526);
-                border: 1px solid rgba(255, 215, 0, 0.15);
-                border-radius: 24px;
-                padding: 40px 35px;
-                max-width: 480px;
-                width: 92%;
-                text-align: center;
-                box-shadow: 0 30px 60px rgba(0,0,0,0.8), 0 0 60px rgba(255, 215, 0, 0.05);
-                animation: langSlideUp 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
-            }
-
-            .lang-icon {
-                width: 72px;
-                height: 72px;
-                background: linear-gradient(135deg, #FFD700, #e6c200);
-                border-radius: 50%;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                margin: 0 auto 16px;
-                box-shadow: 0 0 40px rgba(255, 215, 0, 0.2);
-            }
-            .lang-icon i {
-                font-size: 32px;
-                color: #0d1526;
-            }
-
-            .lang-title {
-                color: #f2f4fa;
-                font-size: 24px;
-                font-weight: 800;
-                margin-bottom: 6px;
-                background: linear-gradient(135deg, #f2f4fa 40%, #FFD700 100%);
-                -webkit-background-clip: text;
-                -webkit-text-fill-color: transparent;
-                background-clip: text;
-            }
-            .lang-subtitle {
-                color: #a6b0cc;
-                font-size: 14px;
-                font-weight: 500;
-                margin-bottom: 20px;
-            }
-
-            .lang-timer {
-                font-size: 12px;
-                color: #77819e;
-                margin-bottom: 18px;
-                padding: 8px 16px;
-                background: rgba(255,255,255,0.04);
-                border-radius: 30px;
-                display: inline-block;
-                border: 1px solid rgba(37, 52, 96, 0.3);
-            }
-            .lang-timer i {
-                color: #FFD700;
-                margin-right: 6px;
-            }
-
-            .lang-grid {
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                gap: 10px;
-                margin-bottom: 18px;
-            }
-
-            .lang-btn {
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                gap: 8px;
-                padding: 12px 14px;
-                background: rgba(19, 28, 51, 0.6);
-                border: 2px solid rgba(37, 52, 96, 0.4);
-                border-radius: 12px;
-                color: #a6b0cc;
-                font-family: 'Montserrat', Arial, sans-serif;
-                font-size: 14px;
-                font-weight: 600;
-                cursor: pointer;
-                transition: all 0.3s ease;
-                width: 100%;
-            }
-            .lang-btn:hover {
-                background: rgba(255, 215, 0, 0.08);
-                border-color: #FFD700;
-                color: #f2f4fa;
-                transform: translateY(-2px);
-                box-shadow: 0 8px 25px rgba(255, 215, 0, 0.08);
-            }
-            .lang-btn .flag {
-                font-size: 22px;
-            }
-            .lang-btn .status {
-                font-size: 10px;
-                padding: 2px 8px;
-                border-radius: 10px;
-                background: rgba(52, 168, 83, 0.2);
-                color: #34a853;
-                border: 1px solid rgba(52, 168, 83, 0.2);
-                font-weight: 700;
-            }
-            .lang-btn .status.dev {
-                background: rgba(255, 215, 0, 0.12);
-                color: #FFD700;
-                border: 1px solid rgba(255, 215, 0, 0.1);
-            }
-            .lang-btn.disabled {
-                opacity: 0.4;
-                cursor: not-allowed;
-            }
-            .lang-btn.disabled:hover {
-                transform: none;
-                background: rgba(19, 28, 51, 0.6);
-                border-color: rgba(37, 52, 96, 0.4);
-                box-shadow: none;
-            }
-
-            .lang-hint {
-                font-size: 11px;
-                color: #77819e;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                gap: 6px;
-                margin-top: 2px;
-            }
-            .lang-hint i {
-                color: #FFD700;
-            }
-
-            /* ===== TOAST ===== */
-            .lang-toast {
-                position: fixed;
-                bottom: 30px;
-                left: 50%;
-                transform: translateX(-50%);
-                background: #182444;
-                border: 1px solid #FFD700;
-                color: #f2f4fa;
-                padding: 14px 28px;
-                border-radius: 50px;
-                z-index: 99999;
-                font-family: 'Montserrat', Arial, sans-serif;
-                font-weight: 600;
-                font-size: 14px;
-                box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-                animation: langFadeIn 0.3s ease;
-                backdrop-filter: blur(8px);
-                max-width: 90%;
-                text-align: center;
-            }
-            .lang-toast.success { border-color: #34a853; color: #34a853; }
-            .lang-toast.warning { border-color: #FFD700; color: #FFD700; }
-            .lang-toast.error { border-color: #f28b82; color: #f28b82; }
-
-            @keyframes langFadeIn {
-                from { opacity: 0; }
-                to { opacity: 1; }
-            }
-            @keyframes langSlideUp {
-                from { opacity: 0; transform: scale(0.92) translateY(30px); }
-                to { opacity: 1; transform: scale(1) translateY(0); }
-            }
-
-            /* ===== АДАПТИВ ===== */
-            @media (max-width: 480px) {
-                .lang-modal {
-                    padding: 20px 16px;
-                    max-width: 100%;
-                    border-radius: 16px;
-                }
-                .lang-grid {
-                    grid-template-columns: 1fr;
-                    gap: 6px;
-                }
-                .lang-btn {
-                    padding: 10px 14px;
-                    font-size: 13px;
-                }
-                .lang-btn .flag {
-                    font-size: 18px;
-                }
-                .lang-title {
-                    font-size: 18px;
-                }
-                .lang-icon {
-                    width: 56px;
-                    height: 56px;
-                }
-                .lang-icon i {
-                    font-size: 24px;
-                }
-            }
-        `;
-
-        document.head.appendChild(styles);
-
-        // Подключаем Font Awesome если его нет
-        if (!document.querySelector('link[href*="font-awesome"]')) {
-            const faLink = document.createElement('link');
-            faLink.rel = 'stylesheet';
-            faLink.href = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css';
-            document.head.appendChild(faLink);
-        }
+        lastMode = saveChoice(lang);
+        // Если выбор нельзя сохранить даже на время сессии — говорим об этом честно
+        showToast(lastMode === 'memory' ? t('hintMemory') : t('chosen') + data.name);
+        setTimeout(function () {
+            hideModal();
+            goTo(lang);
+        }, 450);
+        return true;
     }
 
-    // ========== УВЕДОМЛЕНИЯ ==========
-
-    function showToast(message, type) {
-        type = type || 'success';
-
-        const existing = document.querySelector('.lang-toast');
-        if (existing) existing.remove();
-
-        const toast = document.createElement('div');
-        toast.className = `lang-toast ${type}`;
-        toast.textContent = message;
-        document.body.appendChild(toast);
-
-        setTimeout(function() {
-            toast.style.opacity = '0';
-            toast.style.transform = 'translateX(-50%) translateY(20px)';
-            toast.style.transition = 'all 0.3s ease';
-            setTimeout(function() {
-                toast.remove();
-            }, 300);
-        }, 3000);
-    }
-
-    // ========== ИНИЦИАЛИЗАЦИЯ ==========
-
+    // ========== ЗАПУСК ==========
     function init() {
-        console.log('🌐 Language Selector инициализация...');
-
-        // Проверяем, нужно ли показывать модалку
-        if (shouldShowModal()) {
-            console.log('📌 Показываем модалку выбора языка');
-            showModal();
-        } else {
-            console.log('✅ Язык уже выбран, модалка скрыта');
-            const savedLang = getSavedLanguage();
-            if (savedLang && !window.location.pathname.includes('/language/')) {
-                // Проверяем, нужно ли перенаправить
-                redirectToLanguage(savedLang);
-            }
-        }
+        const choice = readChoice();
+        if (!choice) { showModal(); return; }
+        maybeRedirect(choice.lang);
     }
 
     // ========== ПУБЛИЧНЫЙ API ==========
-
-    window.LangSelector = {
+    window.LangSelector = Object.freeze({
+        version: CONFIG.version,
         select: selectLanguage,
         show: showModal,
         hide: hideModal,
-        getSavedLang: getSavedLanguage,
-        setLang: function(lang) {
-            if (CONFIG.languages[lang] && CONFIG.languages[lang].available) {
-                selectLanguage(lang);
-            }
-        },
-        languages: CONFIG.languages,
-        isTimerExpired: isTimerExpired,
+        getSavedLang: function () { const c = readChoice(); return c ? c.lang : null; },
+        setLang: function (lang) { return selectLanguage(lang); },
+        languages: LANGS,
+        isTimerExpired: function () { return !readChoice(); },   // совместимость с v1: «выбор отсутствует или устарел»
         init: init
-    };
-
-    // ========== ЗАПУСК ==========
+    });
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', init);
     } else {
         init();
     }
-
-    console.log('🌐 LangSelector API доступен: window.LangSelector');
-    console.log('📌 Используйте: window.LangSelector.setLang("ru")');
-})();
+})(window, document);
