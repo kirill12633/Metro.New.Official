@@ -1,5 +1,5 @@
 // update-docs.js — Метро New · уведомление об обновлении документов
-// Версия: 2.1.0
+// Версия: 2.1.1
 // Один статический файл, сервер не нужен.
 // https://kirill12633.github.io/Metro.New.Official/ru/js/update-docs.js
 //
@@ -20,10 +20,10 @@
 
     // ========== КОНФИГУРАЦИЯ ==========
     const CONFIG = Object.freeze({
-        version: '2.1.0',
+        version: '2.1.1',
         storagePrefix: 'metro_doc_',
         // Политика показа (решите явно):
-        showToNewVisitors: false,         // false: тот, кто пришёл впервые, окно не видит — версии просто запоминаются
+        showToNewVisitors: true,          // true: окно видят и те, кто пришёл впервые; false — им версии просто запоминаются
         notifyAboutNewDocuments: true,    // true: вернувшемуся посетителю покажем и НОВЫЙ документ, не только изменения
         waitForCookieChoice: true,        // не показывать окно, пока cookie-баннер (cookies.js) ждёт выбора
         delayMs: 600                      // пауза после загрузки страницы
@@ -38,7 +38,7 @@
     // ========== ДОКУМЕНТЫ ==========
     const DOCS = {
         privacy: {
-            version: '1.5.1',
+            version: '1.5.0',
             url: 'https://kirill12633.github.io/Metro.New.Official/ru/help/privacy-policy/',
             name: 'Политика конфиденциальности',
             icon: '🔒',
@@ -46,7 +46,7 @@
             changes: []   // например: ['Уточнён срок хранения журнала входов', 'Добавлен раздел о cookie']
         },
         terms: {
-            version: '1.1.1',
+            version: '1.1.0',
             url: 'https://kirill12633.github.io/Metro.New.Official/ru/help/terms-of-service/',
             name: 'Пользовательское соглашение',
             icon: '📝',
@@ -54,7 +54,7 @@
             changes: []
         },
         site: {
-            version: '1.0.1',
+            version: '1.0.0',
             url: 'https://kirill12633.github.io/Metro.New.Official/ru/help/site-guidelines/',
             name: 'Правила использования сайта',
             icon: '🌐',
@@ -296,11 +296,12 @@
             return;
         }
         lastFocus = document.activeElement;
+        const returning = allDocs().some(function (d) { return d.saved !== null; });
         const opened = {};                                    // какие документы посетитель реально открыл
 
         const cards = docs.map(function (doc) {
             const state = h('span', { class: 'state', 'aria-hidden': 'true' }, chevron());
-            const chip = chipText(doc);
+            const chip = returning ? chipText(doc) : null;   // «Новый документ» впервые пришедшему не нужен
             const card = h('a', { class: 'doc', href: safeUrl(doc.url), target: '_blank', rel: 'noopener noreferrer' },
                 h('span', { class: 'dico', 'aria-hidden': 'true', text: doc.icon }),
                 h('div', { class: 'dbody' },
@@ -319,7 +320,7 @@
             return card;
         });
 
-        const title = h('h2', { class: 'ttl grad', id: 'md-t', tabindex: '-1', text: 'Мы обновили документы' });
+        const title = h('h2', { class: 'ttl grad', id: 'md-t', tabindex: '-1', text: returning ? 'Мы обновили документы' : 'Документы сайта' });
         const accept = h('button', { class: 'btn primary', type: 'button', text: 'Подтвердить ознакомление' });
         const later = h('button', { class: 'later', type: 'button', text: 'Напомнить позже' });
 
@@ -327,7 +328,7 @@
             h('div', { class: 'head' },
                 h('div', { class: 'hico', 'aria-hidden': 'true', text: '📢' }),
                 title,
-                h('p', { class: 'sub', id: 'md-s', text: 'Откройте документ, чтобы прочитать, что изменилось.' })
+                h('p', { class: 'sub', id: 'md-s', text: returning ? 'Откройте документ, чтобы прочитать, что изменилось.' : 'Откройте документ, чтобы прочитать условия использования сайта.' })
             ),
             h('div', { class: 'list' }, cards),
             h('div', { class: 'foot' },
@@ -383,6 +384,11 @@
     }
 
     function init() {
+        // Для проверки: добавьте ?docs-show к адресу страницы — окно покажется при любом состоянии браузера
+        if (window.location.search.indexOf('docs-show') !== -1) {
+            whenReady(function () { openModal(allDocs()); });
+            return;
+        }
         const all = allDocs();
         const returning = all.some(function (d) { return d.saved !== null; });
         let updated = all.filter(function (d) { return d.saved !== d.version; });
