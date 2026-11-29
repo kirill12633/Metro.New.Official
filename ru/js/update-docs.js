@@ -1,5 +1,5 @@
 // update-docs.js — Метро New · уведомление об обновлении документов
-// Версия: 2.1.1
+// Версия: 2.2.0
 // Один статический файл, сервер не нужен.
 // https://kirill12633.github.io/Metro.New.Official/ru/js/update-docs.js
 //
@@ -7,8 +7,8 @@
 // ★ В поле changes пишите 2–5 коротких пунктов «что изменилось» — они покажутся прямо в окне.
 //
 // Что фиксируется в localStorage (ключи совместимы с v2.0):
-//   metro_doc_<doc>_v         — версия документа, о которой посетитель получил уведомление
-//   metro_doc_<doc>_accepted  — дата нажатия «Подтвердить ознакомление»
+//   metro_doc_<doc>_v         — версия документа, по которой нажата кнопка
+//   metro_doc_<doc>_accepted  — дата нажатия «Подтвердить ознакомление» (без неё версия НЕ считается принятой)
 //   metro_doc_<doc>_opened    — '1', если посетитель открыл документ из окна, иначе '0'
 // Это отметка об уведомлении, а не доказательство прочтения. Для юридически значимого
 // принятия условий используйте регистрацию/профиль (запись версии и даты на сервере).
@@ -20,11 +20,11 @@
 
     // ========== КОНФИГУРАЦИЯ ==========
     const CONFIG = Object.freeze({
-        version: '2.1.1',
+        version: '2.2.0',
         storagePrefix: 'metro_doc_',
-        // Политика показа (решите явно):
-        showToNewVisitors: true,          // true: окно видят и те, кто пришёл впервые; false — им версии просто запоминаются
-        notifyAboutNewDocuments: true,    // true: вернувшемуся посетителю покажем и НОВЫЙ документ, не только изменения
+        // Окно показывается, пока посетитель САМ не нажмёт «Подтвердить ознакомление».
+        // Без нажатия ничего не запоминается — ни новым, ни вернувшимся посетителям.
+        allowDismiss: false,              // false: закрыть окно можно только кнопкой подтверждения (нет «позже» и Esc)
         waitForCookieChoice: true,        // не показывать окно, пока cookie-баннер (cookies.js) ждёт выбора
         delayMs: 600                      // пауза после загрузки страницы
     });
@@ -108,9 +108,16 @@
         return worst;
     }
 
+    // Версия считается принятой, только если посетитель сам нажал кнопку (есть дата _accepted).
+    // Версии, записанные прежними сборками «молча», в расчёт не берутся — окно покажется.
+    function getAcknowledgedVersion(docKey) {
+        if (getItem(CONFIG.storagePrefix + docKey + '_accepted') === null) return null;
+        return getSavedVersion(docKey);
+    }
+
     function allDocs() {
         return Object.keys(DOCS).map(function (key) {
-            return Object.assign({}, DOCS[key], { key: key, saved: getSavedVersion(key) });
+            return Object.assign({}, DOCS[key], { key: key, saved: getAcknowledgedVersion(key) });
         });
     }
 
@@ -267,7 +274,7 @@
     function trapFocus(container, onLater) {
         const SEL = 'a[href], button';
         function onKey(e) {
-            if (e.key === 'Escape') { e.preventDefault(); onLater(); return; }
+            if (e.key === 'Escape') { e.preventDefault(); if (onLater) onLater(); return; }
             if (e.key !== 'Tab') return;
             const f = Array.from(container.querySelectorAll(SEL));
             if (!f.length) return;
@@ -333,8 +340,10 @@
             h('div', { class: 'list' }, cards),
             h('div', { class: 'foot' },
                 accept,
-                later,
-                h('p', { class: 'note', text: 'Кнопка лишь подтверждает, что вы увидели уведомление. Если закрыть окно, мы напомним позже.' })
+                CONFIG.allowDismiss ? later : null,
+                h('p', { class: 'note', text: CONFIG.allowDismiss
+                    ? 'Кнопка лишь подтверждает, что вы увидели уведомление. Если закрыть окно, мы напомним позже.'
+                    : 'Кнопка лишь подтверждает, что вы увидели уведомление. Документы откроются в новой вкладке.' })
             )
         );
 
@@ -355,7 +364,7 @@
             if (mode !== 'local') showToast(SAVE_WARNING);     // не делаем вид, что всё сохранилось
         });
         later.addEventListener('click', closeModal);          // ничего не сохраняем — покажем снова
-        releaseTrap = trapFocus(modal, closeModal);
+        releaseTrap = trapFocus(modal, CONFIG.allowDismiss ? closeModal : null);
         title.focus();
         log('Окно обновлений показано');
     }
@@ -389,28 +398,7 @@
             whenReady(function () { openModal(allDocs()); });
             return;
         }
-        const all = allDocs();
-        const returning = all.some(function (d) { return d.saved !== null; });
-        let updated = all.filter(function (d) { return d.saved !== d.version; });
-        if (!updated.length) { log('Все документы актуальны'); return; }
-
-        // Первый визит: «обновлять» нечего — просто запоминаем текущие версии
-        if (!returning && !CONFIG.showToNewVisitors) {
-            acceptUpdates(updated, false);
-            log('Первый визит: версии записаны без показа окна');
-            return;
-        }
-
-        // Вернувшийся посетитель и появился новый документ — решает notifyAboutNewDocuments
-        if (returning && !CONFIG.notifyAboutNewDocuments) {
-            const fresh = updated.filter(function (d) { return d.saved === null; });
-            if (fresh.length) {
-                acceptUpdates(fresh, false);
-                updated = updated.filter(function (d) { return d.saved !== null; });
-            }
-            if (!updated.length) return;
-        }
-
+        if (!getUpdatedDocs().length) { log('Все документы подтверждены'); return; }
         whenReady(function () { openModal(getUpdatedDocs()); });
     }
 
