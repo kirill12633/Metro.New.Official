@@ -38,7 +38,7 @@
     // ========== ДОКУМЕНТЫ ==========
     const DOCS = {
         privacy: {
-            version: '1.5.0',
+            version: '1.5.1',
             url: 'https://kirill12633.github.io/Metro.New.Official/ru/help/privacy-policy/',
             name: 'Политика конфиденциальности',
             icon: '🔒',
@@ -46,7 +46,7 @@
             changes: []   // например: ['Уточнён срок хранения журнала входов', 'Добавлен раздел о cookie']
         },
         terms: {
-            version: '1.1.0',
+            version: '1.1.1',
             url: 'https://kirill12633.github.io/Metro.New.Official/ru/help/terms-of-service/',
             name: 'Пользовательское соглашение',
             icon: '📝',
@@ -54,7 +54,7 @@
             changes: []
         },
         site: {
-            version: '1.0.0',
+            version: '1.0.1',
             url: 'https://kirill12633.github.io/Metro.New.Official/ru/help/site-guidelines/',
             name: 'Правила использования сайта',
             icon: '🌐',
