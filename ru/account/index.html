@@ -156,6 +156,7 @@ ul.dl i{color:var(--green);margin-top:5px;font-size:.8rem}
 .md h3{font-size:1.2rem;margin-bottom:8px}.md p{color:var(--t2);font-size:.9rem;margin-bottom:14px}
 .md .inp{margin-bottom:12px}.md .inp input{padding-left:14px}
 .md .btn{margin-top:4px}
+.nb{background:color-mix(in srgb,var(--accent) 10%,var(--bg2));border:1px solid color-mix(in srgb,var(--accent) 35%,var(--border));border-radius:var(--r);padding:14px 16px;font-size:.85rem;color:var(--t2);font-weight:500}
 </style>
 </head>
 <body>
@@ -205,6 +206,18 @@ ul.dl i{color:var(--green);margin-top:5px;font-size:.8rem}
    <div class="acts" style="margin-top:12px"><button class="btn" id="nickBtn" type="button"><i class="fas fa-floppy-disk"></i> Сохранить</button></div>
    <div class="msg" id="msg2" role="status"></div>
   </div>
+
+  <div class="card2" id="plan-card"><h2><i class="fas fa-crown"></i> Тариф</h2>
+   <p class="warn" style="margin:0 0 12px">Сейчас: <b id="curPlan"></b></p>
+   <div class="nb">Тарифы сейчас <b>временные и бесплатные</b>: выбранный тариф действует 14 дней, никакие деньги не списываются и платить не нужно. Мы можем изменить или отключить тарифы в любой момент. Условия платных тарифов объявим заранее.</div>
+   <div class="acts" style="margin-top:14px">
+    <button class="btn sec plan" data-p="machinist" type="button">Машинист · 14 дней</button>
+    <button class="btn sec plan" data-p="chief" type="button">Начальник метро · 14 дней</button>
+    <button class="btn sec plan" data-p="pro" type="button">Pro · 14 дней</button>
+    <button class="btn sec plan" data-p="free" type="button">Вернуть Стартовый</button>
+   </div>
+   <div class="msg" id="msg6" role="status"></div>
+   <div class="acts" style="margin-top:8px"><a class="btn" href="https://kirill12633.github.io/Metro.New.Official/ru/account/files/"><i class="fas fa-folder-open"></i> Файлы проекта</a></div></div>
 
   <div class="card2"><h2><i class="fas fa-id-badge"></i> Публичный профиль</h2>
    <p class="warn" style="margin:0 0 14px">Страница игрока с фото, описанием, соцсетями и значками. Ссылка: <b id="pubUrl"></b></p>
@@ -323,7 +336,7 @@ onAuthStateChanged(auth,async u=>{
  if(!u||!u.emailVerified){location.replace(AUTH_PAGE+'?next='+encodeURIComponent(location.href));return}
  let p={};
  const T=v=>v?{toDate:()=>new Date(v)}:null,maskIp=ip=>typeof ip!=='string'?'—':/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)?ip.split('.').slice(0,3).join('.')+'.xxx':ip.includes(':')?ip.split(':').slice(0,3).join(':')+':xxxx':ip==='unknown'?'—':ip;
- try{const t=await u.getIdToken(),r=await fetch(WORKER+'/account/me',{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:'{}'});if(!r.ok)throw 0;const j=await r.json();if(j.me){p=j.me;['createdAt','planUntil','deleteAfter','lastLoginAt'].forEach(k=>{if(p[k])p[k]=T(p[k])});if(p.ban&&p.ban.until)p.ban.until=T(p.ban.until);if(p.alert&&p.alert.at)p.alert.at=T(p.alert.at)}}
+ try{const t=await u.getIdToken(),r=await fetch(WORKER+'/account/me',{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:'{}'});if(!r.ok)throw 0;const j=await r.json();if(j.me){p=j.me;['createdAt','planUntil','deleteAfter','lastLoginAt'].forEach(k=>{if(p[k])p[k]=T(p[k])});if(p.ban&&p.ban.until)p.ban.until=T(p.ban.until);if(p.alert&&p.alert.at)p.alert.at=T(p.alert.at)}else if(j.me===null){location.replace(AUTH_PAGE+'?next='+encodeURIComponent(location.href));return}}
  catch(e){try{const s=await getDoc(doc(db,'users',u.uid));if(s.exists())p=s.data()}catch(e2){}}
  const nick=p.nickname||u.displayName||'Игрок';
  $('av').textContent=nick.charAt(0).toUpperCase();$('nick').textContent=nick;
@@ -433,6 +446,9 @@ onAuthStateChanged(auth,async u=>{
  $('alNo').onclick=async()=>{await api('/account/ack-alert');await api('/account/logout-all');if(isPw)await sendPasswordResetEmail(auth,u.email).catch(()=>{});await signOut(auth);location.href=AUTH_PAGE};
 
 
+ const PLN={free:'Стартовый',machinist:'Машинист',chief:'Начальник метро',pro:'Pro'};
+ $('curPlan').textContent=pn+(pu&&pk!=='free'?' до '+fmt(pu):'');
+ document.querySelectorAll('.plan').forEach(b=>b.onclick=async()=>{const r=await api('/account/plan',{plan:b.dataset.p});if(r.ok){const un=r.j.planUntil?new Date(r.j.planUntil):null,t=PLN[r.j.plan]+(un?' до '+fmt(un):'');$('curPlan').textContent=t;$('plan').textContent=PLN[r.j.plan];$('plan2').textContent=t;mm('msg6','Тариф «'+PLN[r.j.plan]+'» выбран','ok')}else mm('msg6',r.j.error==='rate'?'Подождите 10 минут перед следующей сменой':r.j.error==='banned'?'Аккаунт заблокирован':'Не удалось выбрать тариф','err')});
  $('pubUrl').textContent='…/u/'+nick;$('pubLink').href='https://kirill12633.github.io/Metro.New.Official/u/'+encodeURIComponent(nick);
  $('out').onclick=async()=>{await signOut(auth);location.href=AUTH_PAGE};
 });
