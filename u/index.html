@@ -8,7 +8,7 @@
 <link rel="shortcut icon" href="https://kirill12633.github.io/Metro.New.Official/ru/images/metro-icon.png" type="image/png" />
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-
+<script src="https://kirill12633.github.io/Metro.New.Official/ru/js/lang-config.js"></script>
 <script src="https://kirill12633.github.io/Metro.New.Official/ru/js/cookies.js"></script>
 <script src="https://kirill12633.github.io/Metro.New.Official/ru/js/link-protector.js"></script>
 <title>Профиль игрока — Метро New</title>
@@ -209,7 +209,7 @@ select.sel{width:100%;padding:12px 14px;background:var(--bg2);border:1px solid v
   <p class="warn" id="since" style="margin-top:18px"></p>
   <p class="warn"><a class="link" id="rep" href="#">Пожаловаться на профиль</a></p>
  </div>
- <div class="hide" id="dir"><div class="card2" style="text-align:center"><h1 style="font-size:1.6rem;font-weight:800">Люди Метро New</h1><p class="warn" style="margin:6px 0 0">Администрация, редакция и партнёры проекта. Список составляет администрация.</p></div><div id="groups"></div></div>
+ <div class="hide" id="dir"><div class="card2" style="text-align:center"><h1 style="font-size:1.6rem;font-weight:800">Люди Метро New</h1><p class="warn" style="margin:6px 0 0">Администрация, редакция, партнёры и участники, которые разрешили показ в списке.</p></div><div id="groups"></div></div>
 </div></div></main>
 <footer><div class="container">
  <div class="ft">
@@ -253,7 +253,7 @@ select.sel{width:100%;padding:12px 14px;background:var(--bg2);border:1px solid v
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import{getFirestore,doc,getDoc}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyDNAyhui3Lc_IX0wuot7_Z6Vdf9Bw5A9mE",authDomain:"metro-new-85226.firebaseapp.com",databaseURL:"https://metro-new-85226-default-rtdb.firebaseio.com",projectId:"metro-new-85226",storageBucket:"metro-new-85226.firebasestorage.app",messagingSenderId:"905640751733",appId:"1:905640751733:web:f1ab3a1b119ca1e245fe3c"};
-const WORKER="https://metro-new-auth.kirilltyr123.workers.dev";
+const WORKER="https://metro-new-singup.kirilltyr123.workers.dev";
 const SITE="https://kirill12633.github.io/Metro.New.Official/";
 const db=getFirestore(initializeApp(firebaseConfig));
 const $=id=>document.getElementById(id);
@@ -267,7 +267,7 @@ $('yr').textContent=new Date().getFullYear();
 const BN={founder:'Основатель 2026',vip:'VIP',respected:'Уважаемый',staff:'Команда'};
 const PN={machinist:'Машинист',chief:'Начальник метро',pro:'Pro'};
 const CN={project:'Roblox-проект',discord:'Discord-сервер',channel:'Видеоканал',team:'Команда',shop:'Магазин или сервис',other:'Другое'};
-const GN={staff:'Администрация сайта',news:'Новости',partners:'Партнёры',team:'Команда игры'};
+const GN={staff:'Администрация сайта',news:'Новости',partners:'Партнёры',team:'Команда игры',members:'Участники'};
 const PH=['i.imgur.com','i.ibb.co','cdn.discordapp.com','media.discordapp.net','avatars.githubusercontent.com','raw.githubusercontent.com','kirill12633.github.io','tr.rbxcdn.com'];
 const SOC={
  roblox:{n:'Roblox',i:'fas fa-gamepad',ok:v=>/^\d{1,12}$/.test(v),u:v=>'https://www.roblox.com/users/'+v+'/profile'},
@@ -287,42 +287,46 @@ const OTH={
  steam:{n:'Steam',i:'fab fa-steam',ok:v=>/^[A-Za-z0-9_-]{2,32}$/.test(v),u:v=>'https://steamcommunity.com/id/'+v}
 };
 const okPhoto=p=>{if(typeof p!=='string')return false;if(p.startsWith('https://')){try{const x=new URL(p);return p.length<=400&&!x.username&&!x.password&&PH.includes(x.hostname)}catch(e){return false}}return /^data:image\/(jpeg|webp);base64,/.test(p)};
-function avatar(el,p){el.textContent='';if(okPhoto(p.photo)){const i=document.createElement('img');i.alt='';i.referrerPolicy='no-referrer';i.onerror=()=>{el.textContent=p.displayName.charAt(0).toUpperCase()};i.src=p.photo;el.appendChild(i)}else el.textContent=p.displayName.charAt(0).toUpperCase()}
+const okHttps=u=>{try{const x=new URL(u);return x.protocol==='https:'&&!x.username&&!x.password&&u.length<=200}catch(e){return false}};
+const dateOf=v=>v&&v.toDate?v.toDate():(v?new Date(v):null);
+function avatar(el,p){el.textContent='';const l=()=>{el.textContent=p.displayName.charAt(0).toUpperCase()};if(okPhoto(p.photo)){const i=document.createElement('img');i.alt='';i.referrerPolicy='no-referrer';i.onerror=l;i.src=p.photo;el.appendChild(i)}else l()}
 const nickOk=n=>/^[\p{L}\d][\p{L}\d_.-]{2,19}$/u.test(n);
-const load=async n=>{try{const d=await getDoc(doc(db,'profiles',n.toLowerCase()));return d.exists()?d.data():null}catch(e){return null}};
+const getJ=async u=>{try{const r=await fetch(WORKER+u);return r.ok?await r.json():null}catch(e){return null}};
+async function loadProfile(n){const j=await getJ('/profile?n='+encodeURIComponent(n));if(j&&j.profile)return j.profile;try{const d=await getDoc(doc(db,'profiles',n.toLowerCase()));return d.exists()?d.data():null}catch(e){return null}}
 const q=new URLSearchParams(location.search).get('n')||decodeURIComponent(((location.pathname.match(/\/u\/([^\/?#]+)/)||[])[1])||'');
 const miss=()=>{$('load').classList.add('hide');$('nf').classList.remove('hide')};
 
 async function showProfile(){
  if(!nickOk(q))return miss();
- const p=await load(q);if(!p)return miss();
+ const p=await loadProfile(q);if(!p)return miss();
  document.title=p.displayName+' — Метро New';
  $('dn').textContent=p.displayName;$('nick').textContent='@'+p.nickname;avatar($('av'),p);
  const chips=$('chips'),chip=(t,c)=>{const s=document.createElement('span');s.className='bd'+(c?' '+c:'');s.textContent=t;chips.appendChild(s)};
  if(p.type==='business'){chip(p.verified?'Партнёр':'Бизнес · на проверке','b');if(p.category&&CN[p.category])chip(CN[p.category],'b')}
  (p.badges||[]).forEach(b=>{if(BN[b])chip(BN[b])});
  if(p.plan&&PN[p.plan])chip('Подписка: '+PN[p.plan],'g');
+ const cd=dateOf(p.createdAt);if(cd)chip('Вступил(а) в '+cd.getFullYear());
  $('bio').textContent=p.bio||'';if(!p.bio)$('bio').classList.add('hide');
  const soc=$('soc'),add=(s,v)=>{if(!v||typeof v!=='string'||!s.ok(v))return;const el=document.createElement(s.u?'a':'span');if(s.u){el.href=s.u(v);el.target='_blank';el.rel='noopener noreferrer nofollow ugc'}const ic=document.createElement('i');ic.className=s.i;el.append(ic,document.createTextNode(' '+(s.u?s.n:s.n+': '+v)));soc.appendChild(el)};
  Object.keys(SOC).forEach(k=>add(SOC[k],p.socials&&p.socials[k]));
  ((p.socials&&p.socials.other)||[]).forEach(o=>{if(o&&OTH[o.n])add(OTH[o.n],o.h)});
+ ((p.socials&&p.socials.custom)||[]).forEach(o=>{if(!o||typeof o.t!=='string'||!okHttps(o.u))return;const el=document.createElement('a');el.href=o.u;el.target='_blank';el.rel='noopener noreferrer nofollow ugc';el.title='Ссылка не проверена модераторами';const ic=document.createElement('i');ic.className='fas fa-up-right-from-square';el.append(ic,document.createTextNode(' '+o.t));soc.appendChild(el)});
  if(!soc.children.length)soc.classList.add('hide');
- if(p.createdAt&&p.createdAt.toDate)$('since').textContent='На сайте с '+p.createdAt.toDate().toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
+ if(cd)$('since').textContent='На сайте с '+cd.toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
  $('rep').href=SITE+'ru/contact?report='+encodeURIComponent(p.nickname);
  $('load').classList.add('hide');$('card').classList.remove('hide');
  history.replaceState(null,'',SITE+'u/'+encodeURIComponent(p.nickname));
 }
 async function showDirectory(){
- let groups={};try{const r=await fetch(WORKER+'/directory');if(r.ok)groups=(await r.json()).groups||{}}catch(e){}
- const box=$('groups');let any=false;
+ const j=await getJ('/directory')||{},box=$('groups');let any=false;
+ const all={...(j.groups||{}),members:j.members||[]};
  for(const g of Object.keys(GN)){
-  const names=(groups[g]||[]).filter(nickOk);if(!names.length)continue;
-  const list=(await Promise.all(names.map(load))).filter(Boolean);if(!list.length)continue;
+  const list=(all[g]||[]).filter(p=>p&&typeof p.displayName==='string'&&nickOk(p.nickname||''));if(!list.length)continue;
   any=true;
   const c=document.createElement('div'),h=document.createElement('h2'),gr=document.createElement('div');c.className='card2';c.style.marginTop='22px';h.textContent=GN[g];gr.className='dgrid';
   list.forEach(p=>{const a=document.createElement('a'),av=document.createElement('div'),b=document.createElement('b'),s=document.createElement('small');a.className='dcard';a.href=SITE+'u/?n='+encodeURIComponent(p.nickname);av.className='pav';avatar(av,p);b.textContent=p.displayName;s.textContent='@'+p.nickname;a.append(av,b,s);gr.appendChild(a)});
   c.append(h,gr);box.appendChild(c)}
- if(!any){const c=document.createElement('div');c.className='card2';c.style.cssText='margin-top:22px;text-align:center';c.textContent='Пока здесь никого нет.';box.appendChild(c)}
+ if(!any){const c=document.createElement('div');c.className='card2';c.style.cssText='margin-top:22px;text-align:center';c.textContent=j.groups?'Пока здесь никого нет.':'Не удалось загрузить список. Попробуйте позже.';box.appendChild(c)}
  $('load').classList.add('hide');$('dir').classList.remove('hide');document.title='Люди Метро New';
 }
 (q?showProfile():showDirectory());
