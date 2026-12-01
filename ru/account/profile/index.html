@@ -218,7 +218,8 @@ select.sel{width:100%;padding:12px 14px;background:var(--bg2);border:1px solid v
 
   <div class="card2"><h2><i class="fas fa-user-pen"></i> Ник и описание</h2>
    <div class="f"><label class="l" for="dn">Ник (псевдоним)</label><div class="inp"><input id="dn" maxlength="30" autocomplete="off" style="padding-left:14px" /></div><div class="hint warn"><i class="fas fa-triangle-exclamation"></i> Не рекомендуем использовать настоящее имя.</div></div>
-   <div class="f"><label class="l" for="bio">Описание</label><textarea id="bio" maxlength="300" placeholder="Расскажите о себе. Без ссылок, почты и телефонов."></textarea><div class="hint"><span id="cnt">0</span>/300</div></div></div>
+   <div class="f"><label class="l" for="bio">Описание</label><textarea id="bio" maxlength="300" placeholder="Расскажите о себе. Без ссылок, почты и телефонов."></textarea><div class="hint"><span id="cnt">0</span>/300</div></div>
+   <label class="chk"><input type="checkbox" id="listed" checked /><span>Показывать меня в списке «Участники» на странице /u/</span></label></div>
 
   <div class="card2"><h2><i class="fas fa-link"></i> Ссылка профиля</h2>
    <div class="f"><label class="l" for="nk">Никнейм аккаунта</label><div class="inp"><input id="nk" maxlength="20" autocomplete="off" style="padding-left:14px" /></div><div class="hint">Меняется не чаще раза в 30 дней. Буквы, цифры, _ . -</div></div>
@@ -230,7 +231,10 @@ select.sel{width:100%;padding:12px 14px;background:var(--bg2);border:1px solid v
    <div class="sub">Другие соцсети</div>
    <div class="sg" id="others"></div>
    <div class="acts" style="margin-top:10px"><button class="btn sec" id="addOther" type="button"><i class="fas fa-plus"></i> Добавить</button></div>
-   <p class="warn">Укажите только имя или ID, ссылку мы соберём сами. Так безопаснее для посетителей.</p></div>
+   <div class="sub">Свои ссылки (сайт и другое)</div>
+   <div class="sg" id="customs"></div>
+   <div class="acts" style="margin-top:10px"><button class="btn sec" id="addCustom" type="button"><i class="fas fa-plus"></i> Добавить свою ссылку</button></div>
+   <p class="warn">Для известных соцсетей укажите только имя или ID, ссылку мы соберём сами. В «своих ссылках» нужен адрес https://…; ссылки проверяются автоматически, сокращатели и подозрительные адреса не принимаются.</p></div>
 
   <div class="sect">Дополнительно</div>
   <div class="card2">
@@ -243,6 +247,8 @@ select.sel{width:100%;padding:12px 14px;background:var(--bg2);border:1px solid v
     <button class="btn sec off" type="button" disabled><i class="fab fa-telegram"></i> Telegram · в разработке</button>
     <button class="btn sec off" type="button" disabled><i class="fas fa-gamepad"></i> Roblox · в разработке</button>
    </div>
+   <div class="sub"><i class="fas fa-people-group"></i> Команда</div>
+   <div class="acts"><button class="btn sec off" type="button" disabled><i class="fas fa-people-group"></i> Создать команду · в разработке</button></div>
    <div class="sub"><i class="fas fa-medal"></i> Значки</div>
    <div class="chips" id="badges"></div>
    <p class="warn">Значки выдаются автоматически: по роли, дате регистрации и типу аккаунта.</p></div>
@@ -255,6 +261,8 @@ select.sel{width:100%;padding:12px 14px;background:var(--bg2);border:1px solid v
      <li>Ссылки, почта и телефоны в описании запрещены: так защищаем от мошенников.</li>
      <li>Увидели подделку или нарушение? Напишите через форму обратной связи.</li>
      <li>Скрыть (приостановить аккаунт) или удалить профиль можно в любой момент.</li>
+     <li><b>Запрещено:</b> мат и оскорбления, спам и реклама, мошенничество и ложь (в том числе выдавать себя за администрацию или чужой проект), 18+.</li>
+     <li>Тексты проверяются автоматически, а профили могут проверять модераторы. Нарушителей скрывают или блокируют.</li>
     </ul></div></div>
 
   <div class="sect">Соглашение</div>
@@ -329,6 +337,8 @@ const PN={free:'Стартовый',machinist:'Машинист',chief:'Нача
 SOCS.forEach(([k,n,ph,ic])=>{const f=document.createElement('div'),l=document.createElement('label'),w=document.createElement('div'),i=document.createElement('i'),inp=document.createElement('input');f.className='f';l.className='l';l.htmlFor='s_'+k;l.textContent=n;w.className='inp';i.className=ic+' ic';inp.id='s_'+k;inp.maxLength=80;inp.placeholder=ph;inp.autocomplete='off';w.append(i,inp);f.append(l,w);$('socs').appendChild(f)});
 function addOther(n,h){if($('others').children.length>=3)return;const r=document.createElement('div'),s=document.createElement('select'),i=document.createElement('input'),x=document.createElement('button');r.className='row2';s.className='sel';Object.entries(OTHER).forEach(([k,v])=>{const o=document.createElement('option');o.value=k;o.textContent=v;s.appendChild(o)});if(n)s.value=n;i.placeholder='имя или ID';i.maxLength=60;i.autocomplete='off';i.value=h||'';i.style.cssText='padding:12px 14px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);color:var(--t);font:500 .95rem Montserrat;width:100%';x.type='button';x.className='x';x.textContent='×';x.onclick=()=>r.remove();r.append(s,i,x);$('others').appendChild(r)}
 $('addOther').onclick=()=>addOther();
+function addCustom(t,u){if($('customs').children.length>=3)return;const r=document.createElement('div'),a=document.createElement('input'),b=document.createElement('input'),x=document.createElement('button'),st='padding:12px 14px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);color:var(--t);font:500 .95rem Montserrat;width:100%';r.className='row2';a.placeholder='Название (Сайт)';a.maxLength=24;a.style.cssText=st;a.value=t||'';b.placeholder='https://…';b.maxLength=200;b.style.cssText=st;b.value=u||'';x.type='button';x.className='x';x.textContent='×';x.onclick=()=>r.remove();r.append(a,b,x);$('customs').appendChild(r)}
+$('addCustom').onclick=()=>addCustom();
 const msg=(t,k)=>{const m=$('msg');m.className='msg'+(t?' '+k:'');m.textContent=t||''};
 const NICK_BAD=/(admin|админ|moder|модер|support|поддержк|official|официал|staff|owner|владелец|system|root)/i;
 const checkNick=n=>!/^[\p{L}\d][\p{L}\d_.-]{2,19}$/u.test(n)?'Никнейм: 3–20 символов, буквы, цифры, _ . - (начинать с буквы или цифры)':NICK_BAD.test(n)?'Этот никнейм зарезервирован':'';
@@ -337,7 +347,8 @@ onAuthStateChanged(auth,async u=>{
  if(!u||!u.emailVerified){location.replace(AUTH_PAGE+'?next='+encodeURIComponent(location.href));return}
  const api=async(p,b)=>{const t=await u.getIdToken(),r=await fetch(WORKER+p,{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(b||{})});return{ok:r.ok,status:r.status,j:await r.json().catch(()=>({}))}};
  let g;try{g=await api('/profile/get')}catch(e){g={ok:false,status:0,j:{}}}
- if(!g.ok||!g.j.me){$('load').textContent=g.j.error==='no_profile'?'Сначала завершите регистрацию на странице входа.':'Сервер Метро New ответил не так, как нужно (код '+g.status+'). Откройте в браузере '+WORKER+'/health: там должно быть написано metro-new-auth. Если нет, Worker не обновлён или адрес неверный.';return}
+ if(g.j.error==='no_profile'){location.replace(AUTH_PAGE+'?next='+encodeURIComponent(location.href));return}
+ if(!g.ok||!g.j.me){$('load').textContent='Сервер Метро New ответил не так, как нужно (код '+g.status+'). Откройте в браузере '+WORKER+'/health: там должно быть написано metro-new-auth. Если нет, Worker не обновлён или адрес неверный.';return}
  const me=g.j.me,pr=g.j.profile;
  $('load').classList.add('hide');$('acc').classList.remove('hide');
  let type='personal',shown=pr&&pr.photo?pr.photo:null,photo; // photo: undefined = не менять, null = убрать
@@ -347,12 +358,13 @@ onAuthStateChanged(auth,async u=>{
  const active=me.plan&&me.plan!=='free'&&(!me.planUntil||new Date(me.planUntil)>new Date());
  $('planName').textContent=active?(PN[me.plan]||me.plan):'Стартовый';
  if(!active){$('showPlan').disabled=true;$('planRow').style.opacity='.6'}
- const paintBadges=()=>{const b=[];if(me.createdAt&&new Date(me.createdAt).getFullYear()<=2026)b.push('founder');if(me.role==='vip')b.push('vip');if(me.role==='respected')b.push('respected');if(['moderator','admin','owner'].includes(me.role))b.push('staff');if(type==='business')b.push('business');const c=$('badges');c.textContent='';if(!b.length)c.textContent='Пока нет значков';b.forEach(x=>{const s=document.createElement('span');s.className='bd';s.textContent=BN[x];c.appendChild(s)})};
+ const paintBadges=()=>{const b=[];if(me.createdAt&&new Date(me.createdAt).getFullYear()<=2026)b.push('founder');if(me.role==='vip')b.push('vip');if(me.role==='respected')b.push('respected');if(['moderator','admin','owner'].includes(me.role))b.push('staff');if(type==='business')b.push('business');const c=$('badges');c.textContent='';b.forEach(x=>{const s=document.createElement('span');s.className='bd';s.textContent=BN[x];c.appendChild(s)});if(me.createdAt){const s=document.createElement('span');s.className='bd';s.textContent='Вступил(а) в '+new Date(me.createdAt).getFullYear();c.appendChild(s)}};
  const setType=t=>{type=t;$('tP').classList.toggle('on',t==='personal');$('tB').classList.toggle('on',t==='business');$('bizBox').classList.toggle('hide',t!=='business');paintBadges()};
  $('tP').onclick=()=>setType('personal');$('tB').onclick=()=>setType('business');
  // заполнение
+ $('listed').checked=pr?pr.listed!==false:true;
  $('nk').value=me.nickname;$('dn').value=pr?pr.displayName:me.nickname;$('bio').value=pr?pr.bio:'';$('cnt').textContent=$('bio').value.length;
- if(pr){setType(pr.type);if(pr.category)$('cat').value=pr.category;SOCS.forEach(([k])=>{$('s_'+k).value=(pr.socials&&pr.socials[k])||''});((pr.socials&&pr.socials.other)||[]).forEach(o=>addOther(o.n,o.h));$('showPlan').checked=!!pr.plan;$('ttl').textContent='Изменить профиль';$('save').lastElementChild.textContent='Сохранить';$('open').href=url();$('open').classList.remove('hide');$('del').classList.remove('hide')}
+ if(pr){setType(pr.type);if(pr.category)$('cat').value=pr.category;SOCS.forEach(([k])=>{$('s_'+k).value=(pr.socials&&pr.socials[k])||''});((pr.socials&&pr.socials.other)||[]).forEach(o=>addOther(o.n,o.h));((pr.socials&&pr.socials.custom)||[]).forEach(o=>addCustom(o.t,o.u));$('showPlan').checked=!!pr.plan;$('ttl').textContent='Изменить профиль';$('save').lastElementChild.textContent='Сохранить';$('open').href=url();$('open').classList.remove('hide');$('del').classList.remove('hide')}
  paintAv();paintBadges();paintUrl();
  $('bio').oninput=()=>$('cnt').textContent=$('bio').value.length;
  $('dn').oninput=()=>{if(!shown)paintAv()};$('nk').oninput=paintUrl;
@@ -382,7 +394,8 @@ onAuthStateChanged(auth,async u=>{
    }
    const socials={};SOCS.forEach(([k])=>{socials[k]=$('s_'+k).value.trim()});
    socials.other=[...$('others').children].map(r=>({n:r.querySelector('select').value,h:r.querySelector('input').value.trim()})).filter(o=>o.h);
-   const body={displayName:$('dn').value.trim(),bio:$('bio').value.trim(),type,category:$('cat').value,socials,showPlan:$('showPlan').checked,consents:{terms:true,rules:true,publicData:true,safety:true}};
+   socials.custom=[...$('customs').children].map(r=>{const i=r.querySelectorAll('input');return{t:i[0].value.trim(),u:i[1].value.trim()}}).filter(o=>o.t||o.u);
+   const body={displayName:$('dn').value.trim(),bio:$('bio').value.trim(),type,category:$('cat').value,socials,listed:$('listed').checked,showPlan:$('showPlan').checked,consents:{terms:true,rules:true,publicData:true,safety:true}};
    if(photo!==undefined)body.photo=photo;
    const r=await api('/profile/save',body);
    if(r.ok){msg('Готово! Профиль сохранён.','ok');$('open').href=r.j.url;$('open').classList.remove('hide');$('del').classList.remove('hide');$('ttl').textContent='Изменить профиль';$('save').lastElementChild.textContent='Сохранить';photo=undefined}
