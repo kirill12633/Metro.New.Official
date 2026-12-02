@@ -157,6 +157,8 @@ ul.dl i{color:var(--green);margin-top:5px;font-size:.8rem}
 .md .inp{margin-bottom:12px}.md .inp input{padding-left:14px}
 .md .btn{margin-top:4px}
 .nb{background:color-mix(in srgb,var(--accent) 10%,var(--bg2));border:1px solid color-mix(in srgb,var(--accent) 35%,var(--border));border-radius:var(--r);padding:14px 16px;font-size:.85rem;color:var(--t2);font-weight:500}
+.prog{height:8px;border-radius:8px;background:var(--border);overflow:hidden;margin:6px 0 14px}.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--green));width:0;transition:.4s}
+.ck{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);font-size:.9rem;font-weight:500;color:var(--t2)}.ck:last-child{border:0}.ck i.d{color:var(--green)}.ck i.t{color:var(--t3)}.ck a{margin-left:auto;font-weight:700;font-size:.8rem;color:var(--accent);text-decoration:none}
 </style>
 </head>
 <body>
@@ -179,10 +181,25 @@ ul.dl i{color:var(--green);margin-top:5px;font-size:.8rem}
   <div class="card2 hide" id="pend" style="border-color:var(--red)"><b id="pendT"></b><div class="acts" style="margin-top:12px"><button class="btn" id="canc" type="button">Отменить удаление</button></div></div>
   <div class="card2 hide" id="banB" style="border-color:var(--red)"><b id="banT"></b></div>
   <div class="card2 hide" id="alertB" style="border-color:var(--accent)"><b id="alertT"></b><div class="acts" style="margin-top:12px"><button class="btn" id="alOk" type="button">Это был я</button><button class="btn sec" id="alNo" type="button">Это не я</button></div></div>
+  <div class="card2 hide" id="tip" style="border-color:var(--accent)"><h2><i class="fas fa-shield-halved"></i> Что мы храним о вас</h2>
+   <ul class="dl">
+    <li><i class="fas fa-check"></i> Профиль: псевдоним, роль, тариф, дата регистрации и ваши согласия.</li>
+    <li><i class="fas fa-check"></i> Журнал входов (180 дней): дата, устройство, страна и IP-адрес в скрытом виде.</li>
+    <li><i class="fas fa-check"></i> Почта и пароль лежат только в защищённом Firebase Authentication, пароль мы не видим.</li>
+    <li><i class="fas fa-check"></i> Публичный профиль появляется только если вы сами его создали, его видят все.</li>
+    <li><i class="fas fa-check"></i> Скачать или удалить свои данные можно ниже в кабинете в любой момент.</li>
+   </ul>
+   <div class="acts" style="margin-top:14px"><button class="btn" id="tipOk" type="button">Понятно</button><a class="btn sec" href="https://kirill12633.github.io/Metro.New.Official/ru/help/privacy-policy/">Политика конфиденциальности</a></div></div>
   <div class="card2"><div class="pc">
    <div class="pav" id="av"></div>
    <div><h1 id="nick"></h1><div class="badges"><span class="bd" id="role"></span><span class="bd b" id="susBadge" style="display:none">Приостановлен</span><span class="bd b" id="plan"></span><span class="bd g" id="ver"><i class="fas fa-check"></i> Почта подтверждена</span></div></div>
   </div></div>
+
+  <div class="card2" id="ckCard"><h2><i class="fas fa-list-check"></i> Начните отсюда <span class="bd" id="ckPct" style="margin-left:auto"></span></h2>
+   <div class="prog"><i id="ckBar"></i></div><div id="ckList"></div></div>
+
+  <div class="card2"><h2><i class="fas fa-trophy"></i> Достижения</h2><div class="chips" id="achs"></div>
+   <p class="warn">Достижения выдаются автоматически за действия на сайте.</p></div>
 
   <div class="card2"><h2><i class="fas fa-id-card"></i> Данные аккаунта</h2>
    <div class="grid2">
@@ -209,11 +226,11 @@ ul.dl i{color:var(--green);margin-top:5px;font-size:.8rem}
 
   <div class="card2" id="plan-card"><h2><i class="fas fa-crown"></i> Тариф</h2>
    <p class="warn" style="margin:0 0 12px">Сейчас: <b id="curPlan"></b></p>
-   <div class="nb">Тарифы сейчас <b>временные и бесплатные</b>: выбранный тариф действует 14 дней, никакие деньги не списываются и платить не нужно. Мы можем изменить или отключить тарифы в любой момент. Условия платных тарифов объявим заранее.</div>
+   <div class="nb">Тарифы сейчас <b>временные и бесплатные</b>: выбранный тариф действует 10 дней и затем отключается автоматически (вернётся «Стартовый»), выбрать его снова можно в любой момент. Никакие деньги не списываются и платить не нужно. Мы можем изменить или отключить тарифы в любой момент. Условия платных тарифов объявим заранее.</div>
    <div class="acts" style="margin-top:14px">
-    <button class="btn sec plan" data-p="machinist" type="button">Машинист · 14 дней</button>
-    <button class="btn sec plan" data-p="chief" type="button">Начальник метро · 14 дней</button>
-    <button class="btn sec plan" data-p="pro" type="button">Pro · 14 дней</button>
+    <button class="btn sec plan" data-p="machinist" type="button">Машинист · 10 дней</button>
+    <button class="btn sec plan" data-p="chief" type="button">Начальник метро · 10 дней</button>
+    <button class="btn sec plan" data-p="pro" type="button">Pro · 10 дней</button>
     <button class="btn sec plan" data-p="free" type="button">Вернуть Стартовый</button>
    </div>
    <div class="msg" id="msg6" role="status"></div>
@@ -334,9 +351,9 @@ function msg(t,k){const m=$('msg');m.className='msg'+(t?' '+k:'');m.textContent=
 
 onAuthStateChanged(auth,async u=>{
  if(!u||!u.emailVerified){location.replace(AUTH_PAGE+'?next='+encodeURIComponent(location.href));return}
- let p={};
+ let p={},chk={};
  const T=v=>v?{toDate:()=>new Date(v)}:null,maskIp=ip=>typeof ip!=='string'?'—':/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)?ip.split('.').slice(0,3).join('.')+'.xxx':ip.includes(':')?ip.split(':').slice(0,3).join(':')+':xxxx':ip==='unknown'?'—':ip;
- try{const t=await u.getIdToken(),r=await fetch(WORKER+'/account/me',{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:'{}'});if(!r.ok)throw 0;const j=await r.json();if(j.me){p=j.me;['createdAt','planUntil','deleteAfter','lastLoginAt'].forEach(k=>{if(p[k])p[k]=T(p[k])});if(p.ban&&p.ban.until)p.ban.until=T(p.ban.until);if(p.alert&&p.alert.at)p.alert.at=T(p.alert.at)}else if(j.me===null){location.replace(AUTH_PAGE+'?next='+encodeURIComponent(location.href));return}}
+ try{const t=await u.getIdToken(),r=await fetch(WORKER+'/account/me',{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:'{}'});if(!r.ok)throw 0;const j=await r.json();chk=j.profile||{};if(j.me){p=j.me;['createdAt','planUntil','deleteAfter','lastLoginAt','planChangedAt'].forEach(k=>{if(p[k])p[k]=T(p[k])});if(p.ban&&p.ban.until)p.ban.until=T(p.ban.until);if(p.alert&&p.alert.at)p.alert.at=T(p.alert.at)}else if(j.me===null){location.replace(AUTH_PAGE+'?next='+encodeURIComponent(location.href));return}}
  catch(e){try{const s=await getDoc(doc(db,'users',u.uid));if(s.exists())p=s.data()}catch(e2){}}
  const nick=p.nickname||u.displayName||'Игрок';
  $('av').textContent=nick.charAt(0).toUpperCase();$('nick').textContent=nick;
@@ -446,8 +463,21 @@ onAuthStateChanged(auth,async u=>{
  $('alNo').onclick=async()=>{await api('/account/ack-alert');await api('/account/logout-all');if(isPw)await sendPasswordResetEmail(auth,u.email).catch(()=>{});await signOut(auth);location.href=AUTH_PAGE};
 
 
+ // подсказка при первом входе
+ const tipKey='mn_tip_'+u.uid;
+ if(!lsg(tipKey)){$('tip').classList.remove('hide');$('tipOk').onclick=()=>{try{localStorage.setItem(tipKey,'1')}catch(e){}$('tip').classList.add('hide')}}
+ // чек-лист и достижения
+ {
+  const PU='https://kirill12633.github.io/Metro.New.Official/ru/account/profile/',items=[['Подтвердить почту',u.emailVerified,''],['Создать публичный профиль',!!chk.exists,PU],['Добавить фото',!!chk.photo,PU],['Написать описание',!!chk.bio,PU],['Добавить соцсеть',(chk.socials||0)>0,PU],['Выбрать тариф',pk!=='free','#plan-card']];
+  const done=items.filter(x=>x[1]).length,pct=Math.round(done/items.length*100);
+  $('ckPct').textContent=pct+'%';$('ckBar').style.width=pct+'%';
+  items.forEach(([t,ok,href])=>{const r=document.createElement('div'),i=document.createElement('i'),s=document.createElement('span');r.className='ck';i.className=ok?'fas fa-circle-check d':'far fa-circle t';s.textContent=t;r.append(i,s);if(!ok&&href){const a=document.createElement('a');a.href=href;a.textContent='Сделать';r.appendChild(a)}$('ckList').appendChild(r)});
+  if(pct===100){$('ckCard').classList.add('hide')}
+  const age=p.createdAt&&p.createdAt.toDate?(Date.now()-p.createdAt.toDate().getTime())/864e5:0;
+  [['Первый шаг',!!chk.exists],['С лицом',!!chk.photo],['Расскажу о себе',!!chk.bio],['На связи (3+ соцсети)',(chk.socials||0)>=3],['Пробовал тариф',!!p.planChangedAt],['Постоянный (10 входов)',(p.loginCount||0)>=10],['30 дней с нами',age>=30]].forEach(([t,ok])=>{const s=document.createElement('span');s.className='bd'+(ok?'':' ach');s.style.opacity=ok?'1':'.45';s.textContent=(ok?'✓ ':'')+t;$('achs').appendChild(s)});
+ }
  const PLN={free:'Стартовый',machinist:'Машинист',chief:'Начальник метро',pro:'Pro'};
- $('curPlan').textContent=pn+(pu&&pk!=='free'?' до '+fmt(pu):'');
+ $('curPlan').textContent=pn+(pu&&pk!=='free'?' до '+fmt(pu)+' (осталось '+Math.max(0,Math.ceil((pu-Date.now())/864e5))+' дн.)':'');
  document.querySelectorAll('.plan').forEach(b=>b.onclick=async()=>{const r=await api('/account/plan',{plan:b.dataset.p});if(r.ok){const un=r.j.planUntil?new Date(r.j.planUntil):null,t=PLN[r.j.plan]+(un?' до '+fmt(un):'');$('curPlan').textContent=t;$('plan').textContent=PLN[r.j.plan];$('plan2').textContent=t;mm('msg6','Тариф «'+PLN[r.j.plan]+'» выбран','ok')}else mm('msg6',r.j.error==='rate'?'Подождите 10 минут перед следующей сменой':r.j.error==='banned'?'Аккаунт заблокирован':'Не удалось выбрать тариф','err')});
  $('pubUrl').textContent='…/u/'+nick;$('pubLink').href='https://kirill12633.github.io/Metro.New.Official/u/'+encodeURIComponent(nick);
  $('out').onclick=async()=>{await signOut(auth);location.href=AUTH_PAGE};
