@@ -209,6 +209,7 @@ select.sel{width:100%;padding:12px 14px;background:var(--bg2);border:1px solid v
   <p class="warn" id="since" style="margin-top:18px"></p>
   <p class="warn"><a class="link" id="rep" href="#">Пожаловаться на профиль</a></p>
  </div>
+ <div class="card2 hide" id="tm" style="text-align:center"><div class="pav" id="tAv" style="margin:0 auto 14px"></div><h1 id="tName" style="font-size:1.7rem;font-weight:800;word-break:break-word"></h1><div class="warn" id="tSlug" style="margin-top:4px"></div><p class="bio" id="tDesc"></p><h2 style="justify-content:center;margin-top:18px">Участники</h2><div class="dgrid" id="tMembers"></div></div>
  <div class="hide" id="dir"><div class="card2" style="text-align:center"><h1 style="font-size:1.6rem;font-weight:800">Люди Метро New</h1><p class="warn" style="margin:6px 0 0">Администрация, редакция, партнёры и участники, которые разрешили показ в списке.</p></div><div id="groups"></div></div>
 </div></div></main>
 <footer><div class="container">
@@ -317,6 +318,16 @@ async function showProfile(){
  $('load').classList.add('hide');$('card').classList.remove('hide');
  history.replaceState(null,'',SITE+'u/'+encodeURIComponent(p.nickname));
 }
+const tq=new URLSearchParams(location.search).get('team')||'';
+async function showTeam(){
+ if(!/^[a-z0-9][a-z0-9-]{2,23}$/.test(tq))return miss();
+ const j=await getJ('/team?n='+encodeURIComponent(tq)),t=j&&j.team;if(!t)return miss();
+ document.title=t.name+' — Метро New';
+ $('tName').textContent=t.name;$('tSlug').textContent='команда /'+t.slug;$('tDesc').textContent=t.description||'';if(!t.description)$('tDesc').classList.add('hide');
+ const av=$('tAv');av.textContent='';if(t.logo&&okPhoto(t.logo)){const i=document.createElement('img');i.alt='';i.referrerPolicy='no-referrer';i.onerror=()=>{av.textContent=t.name.charAt(0).toUpperCase()};i.src=t.logo;av.appendChild(i)}else av.textContent=t.name.charAt(0).toUpperCase();
+ const g=$('tMembers');(t.members||[]).forEach(n=>{if(!nickOk(n))return;const a=document.createElement('a'),b=document.createElement('b'),s=document.createElement('small');a.className='dcard';a.href=SITE+'u/?n='+encodeURIComponent(n);b.textContent='@'+n;s.textContent=n===t.ownerNick?'владелец':'участник';a.append(b,s);g.appendChild(a)});
+ $('load').classList.add('hide');$('tm').classList.remove('hide');
+}
 async function showDirectory(){
  const j=await getJ('/directory')||{},box=$('groups');let any=false;
  const all={...(j.groups||{}),members:j.members||[]};
@@ -329,7 +340,7 @@ async function showDirectory(){
  if(!any){const c=document.createElement('div');c.className='card2';c.style.cssText='margin-top:22px;text-align:center';c.textContent=j.groups?'Пока здесь никого нет.':'Не удалось загрузить список. Попробуйте позже.';box.appendChild(c)}
  $('load').classList.add('hide');$('dir').classList.remove('hide');document.title='Люди Метро New';
 }
-(q?showProfile():showDirectory());
+(tq?showTeam():q?showProfile():showDirectory());
 </script>
 </body>
 </html>
