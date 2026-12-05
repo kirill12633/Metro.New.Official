@@ -159,6 +159,7 @@ ul.dl i{color:var(--green);margin-top:5px;font-size:.8rem}
 .nb{background:color-mix(in srgb,var(--accent) 10%,var(--bg2));border:1px solid color-mix(in srgb,var(--accent) 35%,var(--border));border-radius:var(--r);padding:14px 16px;font-size:.85rem;color:var(--t2);font-weight:500}
 .prog{height:8px;border-radius:8px;background:var(--border);overflow:hidden;margin:6px 0 14px}.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--green));width:0;transition:.4s}
 .ck{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);font-size:.9rem;font-weight:500;color:var(--t2)}.ck:last-child{border:0}.ck i.d{color:var(--green)}.ck i.t{color:var(--t3)}.ck a{margin-left:auto;font-weight:700;font-size:.8rem;color:var(--accent);text-decoration:none}
+select.sel{width:100%;padding:12px 14px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);color:var(--t);font:500 .95rem 'Montserrat'}
 </style>
 </head>
 <body>
@@ -197,7 +198,7 @@ ul.dl i{color:var(--green);margin-top:5px;font-size:.8rem}
 
   <div class="card2" id="ckCard"><h2><i class="fas fa-list-check"></i> Начните отсюда <span class="bd" id="ckPct" style="margin-left:auto"></span></h2>
    <div class="prog"><i id="ckBar"></i></div><div id="ckList"></div></div>
-<h3>⚠️ Тестовый режим (02.12.2026): Бесплатная подписка открыта для всех! Профили в разработке (данные могут быть удалены, ссылки вида u/...). Официальный запуск входа и регистрации — 03.12.2026 в 20:00. Подробнеe: https://kirill12633.github.io/Metro.New.Official/ru/wiki/site/?id=aecWvzV7fUWj0HWUMYme</h3>
+
   <div class="card2"><h2><i class="fas fa-trophy"></i> Достижения</h2><div class="chips" id="achs"></div>
    <p class="warn">Достижения выдаются автоматически за действия на сайте.</p></div>
 
@@ -223,6 +224,27 @@ ul.dl i{color:var(--green);margin-top:5px;font-size:.8rem}
    <div class="acts" style="margin-top:12px"><button class="btn" id="nickBtn" type="button"><i class="fas fa-floppy-disk"></i> Сохранить</button></div>
    <div class="msg" id="msg2" role="status"></div>
   </div>
+
+  <div class="card2"><h2><i class="fas fa-key"></i> Вход и безопасность</h2>
+   <p class="warn" style="margin:0 0 12px" id="credNote"></p>
+   <div class="acts"><button class="btn sec" id="chPw" type="button"><i class="fas fa-lock"></i> Сменить пароль</button><button class="btn sec" id="chMail" type="button"><i class="fas fa-envelope"></i> Сменить почту</button></div>
+   <div class="msg" id="msg7" role="status"></div></div>
+
+  <div class="card2"><h2><i class="fas fa-laptop"></i> Мои устройства</h2>
+   <div id="devs">Загрузка…</div>
+   <p class="warn">«Забыть» убирает устройство из доверенных: при следующем входе с него придёт предупреждение. Это не выход из аккаунта.</p>
+   <div class="msg" id="msg8" role="status"></div></div>
+
+  <div class="card2"><h2><i class="fab fa-telegram"></i> Уведомления о входах</h2>
+   <p class="warn" style="margin:0 0 12px" id="tgState"></p>
+   <div class="acts"><button class="btn sec" id="tgLink" type="button"><i class="fab fa-telegram"></i> Привязать Telegram</button><button class="btn sec hide" id="tgOff" type="button">Отвязать</button></div>
+   <div class="f hide" id="tgModeF" style="margin-top:12px"><label class="l" for="tgMode">Когда присылать</label><select class="sel" id="tgMode"><option value="flags">Только новые устройства и страны</option><option value="all">Каждый вход</option><option value="off">Не присылать</option></select></div>
+   <div class="nb hide" id="tgBox" style="margin-top:12px"></div>
+   <div class="msg" id="msg9" role="status"></div></div>
+
+  <div class="card2"><h2><i class="fas fa-people-group"></i> Команда</h2>
+   <p class="warn" style="margin:0 0 12px">Создайте команду (нужен бизнес-аккаунт) или вступите по приглашению.</p>
+   <div class="acts"><a class="btn" href="https://kirill12633.github.io/Metro.New.Official/ru/account/team/"><i class="fas fa-people-group"></i> Моя команда</a></div></div>
 
   <div class="card2" id="plan-card"><h2><i class="fas fa-crown"></i> Тариф</h2>
    <p class="warn" style="margin:0 0 12px">Сейчас: <b id="curPlan"></b></p>
@@ -321,13 +343,15 @@ ul.dl i{color:var(--green);margin-top:5px;font-size:.8rem}
  <h3 id="mT"></h3><p id="mP"></p>
  <div class="inp hide" id="mPwF"><input id="mPw" type="password" placeholder="Пароль" autocomplete="current-password" maxlength="64" /></div>
  <div class="inp hide" id="mCF"><input id="mCode" inputmode="numeric" maxlength="6" placeholder="Код из приложения" autocomplete="one-time-code" /></div>
+ <div class="inp hide" id="mNpF"><input id="mNp" type="password" placeholder="Новый пароль" autocomplete="new-password" maxlength="64" /></div>
+ <div class="inp hide" id="mNeF"><input id="mNe" type="email" placeholder="Новая почта" autocomplete="email" maxlength="254" /></div>
  <div class="inp hide" id="mNkF"><input id="mNk" placeholder="Ваш псевдоним" autocomplete="off" maxlength="20" /></div>
  <div class="msg" id="mMsg" role="alert"></div>
  <div class="acts"><button class="btn" id="mOk" type="button"></button><button class="btn sec" id="mNo" type="button">Отмена</button></div>
 </div></div>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import{getAuth,onAuthStateChanged,sendPasswordResetEmail,signOut,multiFactor,TotpMultiFactorGenerator,getMultiFactorResolver,reauthenticateWithCredential,EmailAuthProvider,reauthenticateWithPopup,GoogleAuthProvider}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{getAuth,onAuthStateChanged,sendPasswordResetEmail,signOut,multiFactor,TotpMultiFactorGenerator,getMultiFactorResolver,reauthenticateWithCredential,EmailAuthProvider,reauthenticateWithPopup,GoogleAuthProvider,updatePassword,verifyBeforeUpdateEmail}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import{getFirestore,doc,getDoc,collection,query,where,limit,getDocs}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyDNAyhui3Lc_IX0wuot7_Z6Vdf9Bw5A9mE",authDomain:"metro-new-85226.firebaseapp.com",databaseURL:"https://metro-new-85226-default-rtdb.firebaseio.com",projectId:"metro-new-85226",storageBucket:"metro-new-85226.firebasestorage.app",messagingSenderId:"905640751733",appId:"1:905640751733:web:f1ab3a1b119ca1e245fe3c"};
 const WORKER="https://metro-new-singup.kirilltyr123.workers.dev"; // адрес вашего Cloudflare Worker
@@ -399,11 +423,11 @@ onAuthStateChanged(auth,async u=>{
  const api=async(path,body)=>{const t=await u.getIdToken(),r=await fetch(WORKER+path,{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(body||{})});return{ok:r.ok,j:await r.json().catch(()=>({}))}};
  const mm=(id,t,k)=>{const m=$(id);m.className='msg'+(t?' '+k:'');m.textContent=t||''};
  function ask(o){return new Promise(res=>{
-  $('mT').textContent=o.title;$('mP').textContent=o.text;$('mOk').textContent=o.ok;$('mPw').value='';$('mNk').value='';$('mCode').value='';mm('mMsg','');
-  $('mPwF').classList.toggle('hide',!o.pw);$('mNkF').classList.toggle('hide',!o.nick);$('mCF').classList.toggle('hide',!o.code);$('ov').classList.remove('hide');
+  $('mT').textContent=o.title;$('mP').textContent=o.text;$('mOk').textContent=o.ok;$('mPw').value='';$('mNk').value='';$('mCode').value='';$('mNp').value='';$('mNe').value='';mm('mMsg','');
+  $('mPwF').classList.toggle('hide',!o.pw);$('mNkF').classList.toggle('hide',!o.nick);$('mCF').classList.toggle('hide',!o.code);$('mNpF').classList.toggle('hide',!o.np);$('mNeF').classList.toggle('hide',!o.ne);$('ov').classList.remove('hide');
   const done=v=>{$('ov').classList.add('hide');$('mOk').onclick=$('mNo').onclick=null;res(v)};
   $('mNo').onclick=()=>done(null);
-  $('mOk').onclick=()=>{if(o.pw&&!$('mPw').value)return mm('mMsg','Введите пароль','err');if(o.nick&&!$('mNk').value.trim())return mm('mMsg','Введите псевдоним','err');if(o.code&&!/^\d{6}$/.test($('mCode').value.trim()))return mm('mMsg','Введите 6 цифр','err');done({pw:$('mPw').value,nick:$('mNk').value.trim(),code:$('mCode').value.trim()})};
+  $('mOk').onclick=()=>{if(o.pw&&!$('mPw').value)return mm('mMsg','Введите пароль','err');if(o.nick&&!$('mNk').value.trim())return mm('mMsg','Введите псевдоним','err');if(o.code&&!/^\d{6}$/.test($('mCode').value.trim()))return mm('mMsg','Введите 6 цифр','err');if(o.np&&!$('mNp').value)return mm('mMsg','Введите новый пароль','err');if(o.ne&&!$('mNe').value.trim())return mm('mMsg','Введите новую почту','err');done({pw:$('mPw').value,nick:$('mNk').value.trim(),code:$('mCode').value.trim(),np:$('mNp').value,ne:$('mNe').value})};
  })}
  async function reauth(pw){try{try{if(isPw)await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,pw));else await reauthenticateWithPopup(u,new GoogleAuthProvider())}catch(e){if(e.code!=='auth/multi-factor-auth-required')throw e;const rs=getMultiFactorResolver(auth,e),h=rs.hints.find(x=>x.factorId===TotpMultiFactorGenerator.FACTOR_ID),c=await ask({title:'Код из приложения',text:'Введите 6 цифр из приложения-аутентификатора.',ok:'Подтвердить',code:true});if(!c)return false;await rs.resolveSignIn(TotpMultiFactorGenerator.assertionForSignIn(h.uid,c.code))}await u.getIdToken(true);return true}catch(e){return false}}
 
@@ -476,6 +500,45 @@ onAuthStateChanged(auth,async u=>{
   const age=p.createdAt&&p.createdAt.toDate?(Date.now()-p.createdAt.toDate().getTime())/864e5:0;
   [['Первый шаг',!!chk.exists],['С лицом',!!chk.photo],['Расскажу о себе',!!chk.bio],['На связи (3+ соцсети)',(chk.socials||0)>=3],['Пробовал тариф',!!p.planChangedAt],['Постоянный (10 входов)',(p.loginCount||0)>=10],['30 дней с нами',age>=30]].forEach(([t,ok])=>{const s=document.createElement('span');s.className='bd'+(ok?'':' ach');s.style.opacity=ok?'1':'.45';s.textContent=(ok?'✓ ':'')+t;$('achs').appendChild(s)});
  }
+ // ===== вход и безопасность =====
+ $('credNote').textContent=isPw?'Пароль и почту можно сменить здесь. Нужно подтвердить текущий пароль.':'Вы входите через Google: пароль и почта меняются в аккаунте Google.';
+ if(!isPw){['chPw','chMail'].forEach(i=>{$(i).disabled=true;$(i).classList.add('off')})}
+ const pwned=async x=>{try{const b=await crypto.subtle.digest('SHA-1',new TextEncoder().encode(x)),h=[...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase(),c=new AbortController(),t=setTimeout(()=>c.abort(),4000);const r=await fetch('https://api.pwnedpasswords.com/range/'+h.slice(0,5),{headers:{'Add-Padding':'true'},signal:c.signal});clearTimeout(t);if(!r.ok)return false;return(await r.text()).split('\n').some(l=>l.split(':')[0].trim()===h.slice(5))}catch(e){return false}};
+ $('chPw').onclick=async()=>{
+  const a=await ask({title:'Сменить пароль',text:'Введите текущий и новый пароль (от 8 символов, буквы и цифры).',ok:'Сменить',pw:true,np:true});if(!a)return;
+  const n=a.np;
+  if(n.length<8||n.length>64||!/[A-Za-zА-Яа-я]/.test(n)||!/\d/.test(n))return mm('msg7','Новый пароль: 8–64 символа, буквы и цифры','err');
+  if(p.nickname&&n.toLowerCase().includes(p.nickname.toLowerCase()))return mm('msg7','Не используйте в пароле псевдоним','err');
+  if(await pwned(n))return mm('msg7','Этот пароль найден в утечках. Придумайте другой','err');
+  if(!(await reauth(a.pw)))return mm('msg7','Не удалось подтвердить текущий пароль','err');
+  try{await updatePassword(u,n);mm('msg7','Пароль изменён. На других устройствах потребуется войти заново.','ok')}catch(e){mm('msg7','Не удалось сменить пароль ('+(e.code||'ошибка')+')','err')}
+ };
+ $('chMail').onclick=async()=>{
+  const a=await ask({title:'Сменить почту',text:'Введите текущий пароль и новую почту. Письмо с подтверждением придёт на новый адрес.',ok:'Отправить письмо',pw:true,ne:true});if(!a)return;
+  const e2=a.ne.trim().toLowerCase();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e2))return mm('msg7','Введите настоящий адрес почты','err');
+  const r=await api('/account/check-email',{email:e2});if(!r.ok)return mm('msg7',r.j.message||'Эта почта не подходит','err');
+  if(!(await reauth(a.pw)))return mm('msg7','Не удалось подтвердить текущий пароль','err');
+  try{await verifyBeforeUpdateEmail(u,e2);mm('msg7','Письмо отправлено на '+e2+'. Почта изменится после подтверждения.','ok')}catch(e){mm('msg7','Не удалось отправить письмо ('+(e.code||'ошибка')+')','err')}
+ };
+ // ===== мои устройства =====
+ (async()=>{const box=$('devs'),r=await api('/account/devices');box.textContent='';
+  if(!r.ok){box.textContent='Не удалось загрузить устройства';return}
+  if(!r.j.devices.length){box.textContent='Пока нет данных';return}
+  r.j.devices.forEach(d=>{const row=document.createElement('div'),tx=document.createElement('div'),b=document.createElement('b'),s=document.createElement('div');row.className='kv';row.style.cssText='display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:8px';b.textContent=[DT[d.type]||d.type,d.os,d.browser].filter(Boolean).join(' · ')||'Устройство';s.className='warn';s.style.margin='2px 0 0';const txt=trusted=>'Последний вход: '+fmt(new Date(d.last))+(d.country?' · '+d.country:'')+' · входов: '+d.count+(trusted?' · доверенное':' · не в списке доверенных');s.textContent=txt(d.trusted);tx.append(b,s);row.appendChild(tx);
+   if(d.trusted){const bt=document.createElement('button');bt.type='button';bt.className='btn sec';bt.style.cssText='padding:6px 14px;font-size:.8rem;margin:0';bt.textContent='Забыть';bt.onclick=async()=>{const x=await api('/account/forget-device',{id:d.id});if(x.ok){bt.remove();s.textContent=txt(false);mm('msg8','Устройство забыто','ok')}else mm('msg8','Не удалось выполнить','err')};row.appendChild(bt)}
+   box.appendChild(row)})})();
+ // ===== уведомления в Telegram =====
+ const tgPaint=(on,mode)=>{$('tgState').textContent=on?'Telegram привязан. Сообщения приходят по выбранному правилу.':'Telegram не привязан. Привяжите бота, чтобы получать сообщения о входах.';$('tgLink').classList.toggle('hide',on);$('tgOff').classList.toggle('hide',!on);$('tgModeF').classList.toggle('hide',!on);if(mode)$('tgMode').value=mode};
+ tgPaint(!!p.tgChatId,p.tgNotify||'flags');
+ $('tgLink').onclick=async()=>{
+  const r=await api('/account/tg-link');
+  if(!r.ok)return mm('msg9',r.j.error==='tg_off'?'Уведомления в Telegram пока не подключены':'Не удалось создать код','err');
+  const b=$('tgBox'),a=document.createElement('a');b.classList.remove('hide');b.textContent='';a.href=r.j.url;a.target='_blank';a.rel='noopener noreferrer';a.className='link';a.textContent='Открыть бота и нажать Start';b.append('Код действует 10 минут. ',a);
+  let n=0;const iv=setInterval(async()=>{n++;const m=await api('/account/me');if(m.ok&&m.j.me&&m.j.me.tgChatId){clearInterval(iv);tgPaint(true,m.j.me.tgNotify||'flags');b.classList.add('hide');mm('msg9','Telegram привязан','ok')}else if(n>150)clearInterval(iv)},4000);
+ };
+ $('tgOff').onclick=async()=>{const r=await api('/account/tg-unlink');if(r.ok){tgPaint(false);$('tgBox').classList.add('hide');mm('msg9','Telegram отвязан','ok')}else mm('msg9','Не удалось отвязать','err')};
+ $('tgMode').onchange=async()=>{const r=await api('/account/tg-mode',{mode:$('tgMode').value});mm('msg9',r.ok?'Сохранено':'Не удалось сохранить',r.ok?'ok':'err')};
  const PLN={free:'Стартовый',machinist:'Машинист',chief:'Начальник метро',pro:'Pro'};
  $('curPlan').textContent=pn+(pu&&pk!=='free'?' до '+fmt(pu)+' (осталось '+Math.max(0,Math.ceil((pu-Date.now())/864e5))+' дн.)':'');
  document.querySelectorAll('.plan').forEach(b=>b.onclick=async()=>{const r=await api('/account/plan',{plan:b.dataset.p});if(r.ok){const un=r.j.planUntil?new Date(r.j.planUntil):null,t=PLN[r.j.plan]+(un?' до '+fmt(un):'');$('curPlan').textContent=t;$('plan').textContent=PLN[r.j.plan];$('plan2').textContent=t;mm('msg6','Тариф «'+PLN[r.j.plan]+'» выбран','ok')}else mm('msg6',r.j.error==='rate'?'Подождите 10 минут перед следующей сменой':r.j.error==='banned'?'Аккаунт заблокирован':'Не удалось выбрать тариф','err')});
