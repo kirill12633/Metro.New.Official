@@ -160,6 +160,14 @@ ul.dl i{color:var(--green);margin-top:5px;font-size:.8rem}
 .prog{height:8px;border-radius:8px;background:var(--border);overflow:hidden;margin:6px 0 14px}.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--green));width:0;transition:.4s}
 .ck{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);font-size:.9rem;font-weight:500;color:var(--t2)}.ck:last-child{border:0}.ck i.d{color:var(--green)}.ck i.t{color:var(--t3)}.ck a{margin-left:auto;font-weight:700;font-size:.8rem;color:var(--accent);text-decoration:none}
 select.sel{width:100%;padding:12px 14px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);color:var(--t);font:500 .95rem 'Montserrat'}
+.tabs2{display:flex;gap:6px;flex-wrap:wrap;background:var(--bg2);border:1px solid var(--border);border-radius:50px;padding:4px}
+.tabs2 button{flex:1;min-width:max-content;border:0;background:none;color:var(--t2);font:700 .82rem 'Montserrat',sans-serif;padding:9px 14px;border-radius:50px;cursor:pointer}
+.tabs2 button.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#14151f}
+.tabhide{display:none!important}
+.acc{gap:14px!important}
+.card2{box-shadow:none!important;padding:20px 22px!important;border-radius:16px!important}
+.card2 h2{font-size:.98rem!important;margin-bottom:10px!important}
+.card2 .warn{font-size:.78rem}
 </style>
 </head>
 <body>
@@ -191,6 +199,7 @@ select.sel{width:100%;padding:12px 14px;background:var(--bg2);border:1px solid v
     <li><i class="fas fa-check"></i> Скачать или удалить свои данные можно ниже в кабинете в любой момент.</li>
    </ul>
    <div class="acts" style="margin-top:14px"><button class="btn" id="tipOk" type="button">Понятно</button><a class="btn sec" href="https://kirill12633.github.io/Metro.New.Official/ru/help/privacy-policy/">Политика конфиденциальности</a></div></div>
+  <div class="tabs2" id="tabs2"><button type="button" data-k="ov">Обзор</button><button type="button" data-k="sec">Безопасность</button><button type="button" data-k="pr">Профиль</button><button type="button" data-k="pl">Тариф</button><button type="button" data-k="dt">Данные</button></div>
   <div class="card2"><div class="pc">
    <div class="pav" id="av"></div>
    <div><h1 id="nick"></h1><div class="badges"><span class="bd" id="role"></span><span class="bd b" id="susBadge" style="display:none">Приостановлен</span><span class="bd b" id="plan"></span><span class="bd g" id="ver"><i class="fas fa-check"></i> Почта подтверждена</span></div></div>
@@ -237,7 +246,7 @@ select.sel{width:100%;padding:12px 14px;background:var(--bg2);border:1px solid v
 
   <div class="card2"><h2><i class="fab fa-telegram"></i> Уведомления о входах</h2>
    <p class="warn" style="margin:0 0 12px" id="tgState"></p>
-   <div class="acts"><button class="btn sec" id="tgLink" type="button"><i class="fab fa-telegram"></i> Привязать Telegram</button><button class="btn sec hide" id="tgOff" type="button">Отвязать</button></div>
+   <div class="acts"><button class="btn sec" id="tgLink" type="button"><i class="fab fa-telegram"></i> Привязать Telegram</button><button class="btn sec hide" id="tgTest" type="button">Отправить тест</button><button class="btn sec hide" id="tgOff" type="button">Отвязать</button></div>
    <div class="f hide" id="tgModeF" style="margin-top:12px"><label class="l" for="tgMode">Когда присылать</label><select class="sel" id="tgMode"><option value="flags">Только новые устройства и страны</option><option value="all">Каждый вход</option><option value="off">Не присылать</option></select></div>
    <div class="nb hide" id="tgBox" style="margin-top:12px"></div>
    <div class="msg" id="msg9" role="status"></div></div>
@@ -257,6 +266,14 @@ select.sel{width:100%;padding:12px 14px;background:var(--bg2);border:1px solid v
    </div>
    <div class="msg" id="msg6" role="status"></div>
    <div class="acts" style="margin-top:8px"><a class="btn" href="https://kirill12633.github.io/Metro.New.Official/ru/account/files/"><i class="fas fa-folder-open"></i> Файлы проекта</a></div></div>
+
+  <div class="card2"><h2><i class="fas fa-circle-check"></i> Верификация</h2>
+   <p class="warn" style="margin:0 0 10px">Галочка у профиля бывает двух видов:</p>
+   <ul class="dl">
+    <li><i class="fas fa-circle-check" style="color:var(--blue)"></i> <span><b>Подтверждено проектом</b> — команда проекта проверила аккаунт (администрация, редакция новостей, партнёры).</span></li>
+    <li><i class="fas fa-circle-check" style="color:var(--accent)"></i> <span><b>Платная верификация</b> — куплена пользователем, проект личность и достоверность не проверял. Скоро.</span></li>
+   </ul>
+   <div class="acts" style="margin-top:12px"><a class="btn sec" id="vReq" href="#"><i class="fas fa-paper-plane"></i> Запросить подтверждение проектом</a><button class="btn sec off" type="button" disabled>Платная · в разработке</button></div></div>
 
   <div class="card2"><h2><i class="fas fa-id-badge"></i> Публичный профиль</h2>
    <p class="warn" style="margin:0 0 14px">Страница игрока с фото, описанием, соцсетями и значками. Ссылка: <b id="pubUrl"></b></p>
@@ -355,7 +372,7 @@ import{getAuth,onAuthStateChanged,sendPasswordResetEmail,signOut,multiFactor,Tot
 import{getFirestore,doc,getDoc,collection,query,where,limit,getDocs}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyDNAyhui3Lc_IX0wuot7_Z6Vdf9Bw5A9mE",authDomain:"metro-new-85226.firebaseapp.com",databaseURL:"https://metro-new-85226-default-rtdb.firebaseio.com",projectId:"metro-new-85226",storageBucket:"metro-new-85226.firebasestorage.app",messagingSenderId:"905640751733",appId:"1:905640751733:web:f1ab3a1b119ca1e245fe3c"};
 const WORKER="https://metro-new-singup.kirilltyr123.workers.dev"; // адрес вашего Cloudflare Worker
-const AUTH_PAGE="https://kirill12633.github.io/Metro.New.Official/ru/auth/singup/";
+const AUTH_PAGE="https://kirill12633.github.io/Metro.New.Official/auth/singup/";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);auth.languageCode='ru';
 const $=id=>document.getElementById(id);
 const root=document.documentElement,lsg=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
@@ -529,16 +546,32 @@ onAuthStateChanged(auth,async u=>{
    if(d.trusted){const bt=document.createElement('button');bt.type='button';bt.className='btn sec';bt.style.cssText='padding:6px 14px;font-size:.8rem;margin:0';bt.textContent='Забыть';bt.onclick=async()=>{const x=await api('/account/forget-device',{id:d.id});if(x.ok){bt.remove();s.textContent=txt(false);mm('msg8','Устройство забыто','ok')}else mm('msg8','Не удалось выполнить','err')};row.appendChild(bt)}
    box.appendChild(row)})})();
  // ===== уведомления в Telegram =====
- const tgPaint=(on,mode)=>{$('tgState').textContent=on?'Telegram привязан. Сообщения приходят по выбранному правилу.':'Telegram не привязан. Привяжите бота, чтобы получать сообщения о входах.';$('tgLink').classList.toggle('hide',on);$('tgOff').classList.toggle('hide',!on);$('tgModeF').classList.toggle('hide',!on);if(mode)$('tgMode').value=mode};
- tgPaint(!!p.tgChatId,p.tgNotify||'flags');
+ const tgPaint=(on,mode)=>{$('tgState').textContent=on?'Telegram привязан. Сообщения приходят по выбранному правилу.':'Telegram не привязан. Привяжите бота, чтобы получать сообщения о входах.';$('tgLink').classList.toggle('hide',on);$('tgOff').classList.toggle('hide',!on);$('tgTest').classList.toggle('hide',!on);$('tgModeF').classList.toggle('hide',!on);if(mode)$('tgMode').value=mode};
+ tgPaint(!!p.tgChatId,p.tgNotify||'all');
  $('tgLink').onclick=async()=>{
   const r=await api('/account/tg-link');
   if(!r.ok)return mm('msg9',r.j.error==='tg_off'?'Уведомления в Telegram пока не подключены':'Не удалось создать код','err');
   const b=$('tgBox'),a=document.createElement('a');b.classList.remove('hide');b.textContent='';a.href=r.j.url;a.target='_blank';a.rel='noopener noreferrer';a.className='link';a.textContent='Открыть бота и нажать Start';b.append('Код действует 10 минут. ',a);
-  let n=0;const iv=setInterval(async()=>{n++;const m=await api('/account/me');if(m.ok&&m.j.me&&m.j.me.tgChatId){clearInterval(iv);tgPaint(true,m.j.me.tgNotify||'flags');b.classList.add('hide');mm('msg9','Telegram привязан','ok')}else if(n>150)clearInterval(iv)},4000);
+  let n=0;const iv=setInterval(async()=>{n++;const m=await api('/account/me');if(m.ok&&m.j.me&&m.j.me.tgChatId){clearInterval(iv);tgPaint(true,m.j.me.tgNotify||'all');b.classList.add('hide');mm('msg9','Telegram привязан','ok')}else if(n>150)clearInterval(iv)},4000);
  };
  $('tgOff').onclick=async()=>{const r=await api('/account/tg-unlink');if(r.ok){tgPaint(false);$('tgBox').classList.add('hide');mm('msg9','Telegram отвязан','ok')}else mm('msg9','Не удалось отвязать','err')};
  $('tgMode').onchange=async()=>{const r=await api('/account/tg-mode',{mode:$('tgMode').value});mm('msg9',r.ok?'Сохранено':'Не удалось сохранить',r.ok?'ok':'err')};
+ // вкладки (минимализм: одна группа на экране)
+ {
+  const G={ov:['Начните отсюда','Достижения','Данные аккаунта'],sec:['Вход и безопасность','Мои устройства','Уведомления о входах','Последние входы'],pr:['Верификация','Публичный профиль','Команда','Сменить псевдоним'],pl:['Тариф'],dt:['Мои данные и сессии','Удаление аккаунта','Какие данные мы храним']};
+  const cards=[...document.querySelectorAll('#acc > .card2')];
+  cards.forEach(c=>{if(['tip','pend','banB','alertB'].includes(c.id)){c.dataset.tab='all';return}const h=c.querySelector('h2'),t=h?h.textContent:'';let g='ov';for(const k in G)if(G[k].some(x=>t.includes(x)))g=k;c.dataset.tab=g});
+  const show=k=>{document.querySelectorAll('#tabs2 button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));cards.forEach(c=>c.classList.toggle('tabhide',c.dataset.tab!=='all'&&c.dataset.tab!==k));try{sessionStorage.setItem('mn_tab',k)}catch(e){}};
+  document.querySelectorAll('#tabs2 button').forEach(b=>b.onclick=()=>show(b.dataset.k));
+  const fromHash=()=>location.hash==='#plan-card'?'pl':null;
+  let saved=null;try{saved=sessionStorage.getItem('mn_tab')}catch(e){}
+  show(fromHash()||saved||'ov');
+  window.addEventListener('hashchange',()=>{const k=fromHash();if(k)show(k)});
+ }
+ // верификация
+ if(chk.verify){const s=document.createElement('span');s.className='bd'+(chk.verify==='paid'?'':' b');s.textContent=chk.verify==='paid'?'✔ Платная верификация':'✔ Подтверждено проектом';$('ver').parentNode.appendChild(s)}
+ $('vReq').href='https://kirill12633.github.io/Metro.New.Official/ru/contact?verify='+encodeURIComponent(nick);
+ $('tgTest').onclick=async()=>{const r=await api('/account/tg-test');if(r.ok)mm('msg9','Тест отправлен: проверьте Telegram','ok');else{mm('msg9',r.j.message||'Не удалось отправить тест','err');if(r.j.error==='tg_failed'&&/заблокирован/.test(r.j.message||''))tgPaint(false)}};
  const PLN={free:'Стартовый',machinist:'Машинист',chief:'Начальник метро',pro:'Pro'};
  $('curPlan').textContent=pn+(pu&&pk!=='free'?' до '+fmt(pu)+' (осталось '+Math.max(0,Math.ceil((pu-Date.now())/864e5))+' дн.)':'');
  document.querySelectorAll('.plan').forEach(b=>b.onclick=async()=>{const r=await api('/account/plan',{plan:b.dataset.p});if(r.ok){const un=r.j.planUntil?new Date(r.j.planUntil):null,t=PLN[r.j.plan]+(un?' до '+fmt(un):'');$('curPlan').textContent=t;$('plan').textContent=PLN[r.j.plan];$('plan2').textContent=t;mm('msg6','Тариф «'+PLN[r.j.plan]+'» выбран','ok')}else mm('msg6',r.j.error==='rate'?'Подождите 10 минут перед следующей сменой':r.j.error==='banned'?'Аккаунт заблокирован':'Не удалось выбрать тариф','err')});
