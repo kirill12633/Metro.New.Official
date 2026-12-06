@@ -8,6 +8,7 @@
 <link rel="shortcut icon" href="https://kirill12633.github.io/Metro.New.Official/ru/images/metro-icon.png" type="image/png" />
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+<script src="https://kirill12633.github.io/Metro.New.Official/ru/js/lang-config.js"></script>
 <script src="https://kirill12633.github.io/Metro.New.Official/ru/js/cookies.js"></script>
 <script src="https://kirill12633.github.io/Metro.New.Official/ru/js/link-protector.js"></script>
 <title>Профиль игрока — Метро New</title>
@@ -179,6 +180,7 @@ select.sel{width:100%;padding:12px 14px;background:var(--bg2);border:1px solid v
 .dcard .pav{width:64px;height:64px;font-size:1.6rem;margin:0 auto 8px}
 .dcard b{display:block;font-size:.92rem;word-break:break-word}.dcard small{color:var(--t3);font-size:.75rem}
 @media(max-width:600px){.row2{grid-template-columns:1fr 1fr auto}}
+.vchk{font-size:1rem}.vchk.project{color:var(--blue)}.vchk.paid{color:var(--accent)}
 </style>
 </head>
 <body>
@@ -265,6 +267,8 @@ document.addEventListener('click',e=>{if(!$('dd').contains(e.target))$('dd').cla
 $('yr').textContent=new Date().getFullYear();
 
 const BN={founder:'Основатель 2026',vip:'VIP',respected:'Уважаемый',staff:'Команда'};
+const VT={project:'Подтверждено проектом',paid:'Платная верификация: куплена пользователем, проект не проверял аккаунт'};
+const verKind=p=>p.verify==='paid'?'paid':(p.verify==='project'||p.verified===true||(p.groups||[]).some(g=>['staff','news','partners'].includes(g)))?'project':null;
 const PN={machinist:'Машинист',chief:'Начальник метро',pro:'Pro'};
 const CN={project:'Roblox-проект',discord:'Discord-сервер',channel:'Видеоканал',team:'Команда',shop:'Магазин или сервис',other:'Другое'};
 const GN={staff:'Администрация сайта',news:'Новости',partners:'Партнёры',team:'Команда игры',members:'Участники'};
@@ -302,6 +306,7 @@ async function showProfile(){
  document.title=p.displayName+' — Метро New';
  $('dn').textContent=p.displayName;$('nick').textContent='@'+p.nickname;avatar($('av'),p);
  const chips=$('chips'),chip=(t,c)=>{const s=document.createElement('span');s.className='bd'+(c?' '+c:'');s.textContent=t;chips.appendChild(s)};
+ {const vk=verKind(p);if(vk){chip((vk==='paid'?'✔ Платная верификация':'✔ Подтверждено проектом'),vk==='paid'?'':'b');const hh=$('dn'),i=document.createElement('i');i.className='fas fa-circle-check vchk '+vk;i.title=VT[vk];hh.append(' ',i)}if((p.groups||[]).includes('news'))chip('Новости','g')}
  if(p.type==='business'){chip(p.verified?'Партнёр':'Бизнес · на проверке','b');if(p.category&&CN[p.category])chip(CN[p.category],'b')}
  (p.badges||[]).forEach(b=>{if(BN[b])chip(BN[b])});
  if(p.plan&&PN[p.plan])chip('Подписка: '+PN[p.plan],'g');
@@ -334,7 +339,7 @@ async function showDirectory(){
   const list=(all[g]||[]).filter(p=>p&&typeof p.displayName==='string'&&nickOk(p.nickname||''));if(!list.length)continue;
   any=true;
   const c=document.createElement('div'),h=document.createElement('h2'),gr=document.createElement('div');c.className='card2';c.style.marginTop='22px';h.textContent=GN[g];gr.className='dgrid';
-  list.forEach(p=>{const a=document.createElement('a'),av=document.createElement('div'),b=document.createElement('b'),s=document.createElement('small');a.className='dcard';a.href=SITE+'u/?n='+encodeURIComponent(p.nickname);av.className='pav';avatar(av,p);b.textContent=p.displayName;s.textContent='@'+p.nickname;a.append(av,b,s);gr.appendChild(a)});
+  list.forEach(p=>{const a=document.createElement('a'),av=document.createElement('div'),b=document.createElement('b'),s=document.createElement('small');a.className='dcard';a.href=SITE+'u/?n='+encodeURIComponent(p.nickname);av.className='pav';avatar(av,p);b.textContent=p.displayName;const vk=verKind(p);if(vk){const i=document.createElement('i');i.className='fas fa-circle-check vchk '+vk;i.title=VT[vk];b.append(' ',i)}s.textContent='@'+p.nickname;a.append(av,b,s);gr.appendChild(a)});
   c.append(h,gr);box.appendChild(c)}
  if(!any){const c=document.createElement('div');c.className='card2';c.style.cssText='margin-top:22px;text-align:center';c.textContent=j.groups?'Пока здесь никого нет.':'Не удалось загрузить список. Попробуйте позже.';box.appendChild(c)}
  $('load').classList.add('hide');$('dir').classList.remove('hide');document.title='Люди Метро New';
