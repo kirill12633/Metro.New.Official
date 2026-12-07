@@ -226,6 +226,7 @@ const firebaseConfig={apiKey:"AIzaSyDNAyhui3Lc_IX0wuot7_Z6Vdf9Bw5A9mE",authDomai
 const WORKER="https://metro-new-singup.kirilltyr123.workers.dev";
 const AUTH_PAGE="https://kirill12633.github.io/Metro.New.Official/auth/singup/";
 const auth=getAuth(initializeApp(firebaseConfig));
+const okV=u=>u.emailVerified||u.providerData.length===0;
 const $=id=>document.getElementById(id);
 const root=document.documentElement,lsg=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 root.setAttribute('data-theme',lsg('metro_new_theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'));
@@ -236,7 +237,7 @@ $('yr').textContent=new Date().getFullYear();
 const PN={free:'Стартовый',machinist:'Машинист',chief:'Начальник метро',pro:'Pro'};
 const TN={model:'3D-модели',texture:'Текстуры',sound:'Звуки',doc:'Документация',db:'База данных',other:'Другое'};
 onAuthStateChanged(auth,async u=>{
- if(!u||!u.emailVerified){location.replace(AUTH_PAGE+'?next='+encodeURIComponent(location.href));return}
+ if(!u||!okV(u)){location.replace(AUTH_PAGE+'?next='+encodeURIComponent(location.href));return}
  let r,j={};
  try{const t=await u.getIdToken();r=await fetch(WORKER+'/files/list',{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:'{}'});j=await r.json().catch(()=>({}))}catch(e){r=null}
  if(r&&j.error==='no_profile'){location.replace(AUTH_PAGE+'?next='+encodeURIComponent(location.href));return}
