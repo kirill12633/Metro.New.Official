@@ -374,6 +374,7 @@ const firebaseConfig={apiKey:"AIzaSyDNAyhui3Lc_IX0wuot7_Z6Vdf9Bw5A9mE",authDomai
 const WORKER="https://metro-new-singup.kirilltyr123.workers.dev"; // адрес вашего Cloudflare Worker
 const AUTH_PAGE="https://kirill12633.github.io/Metro.New.Official/auth/singup/";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);auth.languageCode='ru';
+const okV=u=>u.emailVerified||u.providerData.length===0;
 const $=id=>document.getElementById(id);
 const root=document.documentElement,lsg=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 root.setAttribute('data-theme',lsg('metro_new_theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'));
@@ -385,13 +386,13 @@ $('yr').textContent=new Date().getFullYear();
 
 const ROLES={player:'Игрок',respected:'Уважаемый',vip:'VIP',moderator:'Модератор',admin:'Администратор',owner:'Владелец'};
 const PLANS={free:'Стартовый',machinist:'Машинист',chief:'Начальник метро',pro:'Pro'};
-const METH={google:'Google',email:'Почта'},ACT={login:'Вход',signup:'Регистрация'},DT={mobile:'Телефон',tablet:'Планшет',desktop:'Компьютер'};
+const METH={google:'Google',discord:'Discord',email:'Почта'},ACT={login:'Вход',signup:'Регистрация'},DT={mobile:'Телефон',tablet:'Планшет',desktop:'Компьютер'};
 const fmt=d=>d?d.toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
 const td=t=>{const c=document.createElement('td');c.textContent=t;return c};
 function msg(t,k){const m=$('msg');m.className='msg'+(t?' '+k:'');m.textContent=t||''}
 
 onAuthStateChanged(auth,async u=>{
- if(!u||!u.emailVerified){location.replace(AUTH_PAGE+'?next='+encodeURIComponent(location.href));return}
+ if(!u||!okV(u)){location.replace(AUTH_PAGE+'?next='+encodeURIComponent(location.href));return}
  let p={},chk={};
  const T=v=>v?{toDate:()=>new Date(v)}:null,maskIp=ip=>typeof ip!=='string'?'—':/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)?ip.split('.').slice(0,3).join('.')+'.xxx':ip.includes(':')?ip.split(':').slice(0,3).join(':')+':xxxx':ip==='unknown'?'—':ip;
  try{const t=await u.getIdToken(),r=await fetch(WORKER+'/account/me',{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:'{}'});if(!r.ok)throw 0;const j=await r.json();chk=j.profile||{};if(j.me){p=j.me;['createdAt','planUntil','deleteAfter','lastLoginAt','planChangedAt'].forEach(k=>{if(p[k])p[k]=T(p[k])});if(p.ban&&p.ban.until)p.ban.until=T(p.ban.until);if(p.alert&&p.alert.at)p.alert.at=T(p.alert.at)}else if(j.me===null){location.replace(AUTH_PAGE+'?next='+encodeURIComponent(location.href));return}}
@@ -402,7 +403,7 @@ onAuthStateChanged(auth,async u=>{
  const pu=p.planUntil&&p.planUntil.toDate?p.planUntil.toDate():null,pk=(pu&&pu<new Date())?'free':p.plan,pn=PLANS[pk]||pk||'Стартовый';$('plan').textContent=pn;$('plan2').textContent=pn+(pu&&pk!=='free'?' до '+fmt(pu):'');
  $('mail').textContent=u.email||'—';
  $('since').textContent=fmt(p.createdAt&&p.createdAt.toDate?p.createdAt.toDate():(u.metadata.creationTime?new Date(u.metadata.creationTime):null));
- $('how').textContent=u.providerData.some(x=>x.providerId==='google.com')?'Google':'Почта и пароль';
+ $('how').textContent=u.providerData.some(x=>x.providerId==='google.com')?'Google':(u.providerData.length===0?'Discord':'Почта и пароль');
  $('lastIn').textContent=p.lastLoginAt&&p.lastLoginAt.toDate?fmt(p.lastLoginAt.toDate())+(p.lastCountry?' · '+p.lastCountry:''):'—';$('cntIn').textContent=p.loginCount||'—';
  $('load').classList.add('hide');$('acc').classList.remove('hide');
  // журнал входов: через Worker (не зависит от правил), запасной путь через Firestore
@@ -446,7 +447,7 @@ onAuthStateChanged(auth,async u=>{
   $('mNo').onclick=()=>done(null);
   $('mOk').onclick=()=>{if(o.pw&&!$('mPw').value)return mm('mMsg','Введите пароль','err');if(o.nick&&!$('mNk').value.trim())return mm('mMsg','Введите псевдоним','err');if(o.code&&!/^\d{6}$/.test($('mCode').value.trim()))return mm('mMsg','Введите 6 цифр','err');if(o.np&&!$('mNp').value)return mm('mMsg','Введите новый пароль','err');if(o.ne&&!$('mNe').value.trim())return mm('mMsg','Введите новую почту','err');done({pw:$('mPw').value,nick:$('mNk').value.trim(),code:$('mCode').value.trim(),np:$('mNp').value,ne:$('mNe').value})};
  })}
- async function reauth(pw){try{try{if(isPw)await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,pw));else await reauthenticateWithPopup(u,new GoogleAuthProvider())}catch(e){if(e.code!=='auth/multi-factor-auth-required')throw e;const rs=getMultiFactorResolver(auth,e),h=rs.hints.find(x=>x.factorId===TotpMultiFactorGenerator.FACTOR_ID),c=await ask({title:'Код из приложения',text:'Введите 6 цифр из приложения-аутентификатора.',ok:'Подтвердить',code:true});if(!c)return false;await rs.resolveSignIn(TotpMultiFactorGenerator.assertionForSignIn(h.uid,c.code))}await u.getIdToken(true);return true}catch(e){return false}}
+ async function reauth(pw){if(u.providerData.length===0){try{const r=await u.getIdTokenResult(true);return Date.now()-new Date(r.authTime).getTime()<300000}catch(e){return false}}try{try{if(isPw)await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,pw));else await reauthenticateWithPopup(u,new GoogleAuthProvider())}catch(e){if(e.code!=='auth/multi-factor-auth-required')throw e;const rs=getMultiFactorResolver(auth,e),h=rs.hints.find(x=>x.factorId===TotpMultiFactorGenerator.FACTOR_ID),c=await ask({title:'Код из приложения',text:'Введите 6 цифр из приложения-аутентификатора.',ok:'Подтвердить',code:true});if(!c)return false;await rs.resolveSignIn(TotpMultiFactorGenerator.assertionForSignIn(h.uid,c.code))}await u.getIdToken(true);return true}catch(e){return false}}
 
  // выгрузка данных (собирается в браузере, раз в 24 часа)
  $('exp').onclick=async()=>{
@@ -509,7 +510,7 @@ onAuthStateChanged(auth,async u=>{
  if(!lsg(tipKey)){$('tip').classList.remove('hide');$('tipOk').onclick=()=>{try{localStorage.setItem(tipKey,'1')}catch(e){}$('tip').classList.add('hide')}}
  // чек-лист и достижения
  {
-  const PU='https://kirill12633.github.io/Metro.New.Official/ru/account/profile/',items=[['Подтвердить почту',u.emailVerified,''],['Создать публичный профиль',!!chk.exists,PU],['Добавить фото',!!chk.photo,PU],['Написать описание',!!chk.bio,PU],['Добавить соцсеть',(chk.socials||0)>0,PU],['Выбрать тариф',pk!=='free','#plan-card']];
+  const PU='https://kirill12633.github.io/Metro.New.Official/ru/account/profile/',items=[['Подтвердить почту',okV(u),''],['Создать публичный профиль',!!chk.exists,PU],['Добавить фото',!!chk.photo,PU],['Написать описание',!!chk.bio,PU],['Добавить соцсеть',(chk.socials||0)>0,PU],['Выбрать тариф',pk!=='free','#plan-card']];
   const done=items.filter(x=>x[1]).length,pct=Math.round(done/items.length*100);
   $('ckPct').textContent=pct+'%';$('ckBar').style.width=pct+'%';
   items.forEach(([t,ok,href])=>{const r=document.createElement('div'),i=document.createElement('i'),s=document.createElement('span');r.className='ck';i.className=ok?'fas fa-circle-check d':'far fa-circle t';s.textContent=t;r.append(i,s);if(!ok&&href){const a=document.createElement('a');a.href=href;a.textContent='Сделать';r.appendChild(a)}$('ckList').appendChild(r)});
@@ -518,7 +519,7 @@ onAuthStateChanged(auth,async u=>{
   [['Первый шаг',!!chk.exists],['С лицом',!!chk.photo],['Расскажу о себе',!!chk.bio],['На связи (3+ соцсети)',(chk.socials||0)>=3],['Пробовал тариф',!!p.planChangedAt],['Постоянный (10 входов)',(p.loginCount||0)>=10],['30 дней с нами',age>=30]].forEach(([t,ok])=>{const s=document.createElement('span');s.className='bd'+(ok?'':' ach');s.style.opacity=ok?'1':'.45';s.textContent=(ok?'✓ ':'')+t;$('achs').appendChild(s)});
  }
  // ===== вход и безопасность =====
- $('credNote').textContent=isPw?'Пароль и почту можно сменить здесь. Нужно подтвердить текущий пароль.':'Вы входите через Google: пароль и почта меняются в аккаунте Google.';
+ $('credNote').textContent=isPw?'Пароль и почту можно сменить здесь. Нужно подтвердить текущий пароль.':'Вы входите через Google или Discord: пароль и почта меняются у них.';
  if(!isPw){['chPw','chMail'].forEach(i=>{$(i).disabled=true;$(i).classList.add('off')})}
  const pwned=async x=>{try{const b=await crypto.subtle.digest('SHA-1',new TextEncoder().encode(x)),h=[...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase(),c=new AbortController(),t=setTimeout(()=>c.abort(),4000);const r=await fetch('https://api.pwnedpasswords.com/range/'+h.slice(0,5),{headers:{'Add-Padding':'true'},signal:c.signal});clearTimeout(t);if(!r.ok)return false;return(await r.text()).split('\n').some(l=>l.split(':')[0].trim()===h.slice(5))}catch(e){return false}};
  $('chPw').onclick=async()=>{
@@ -575,7 +576,7 @@ onAuthStateChanged(auth,async u=>{
  const PLN={free:'Стартовый',machinist:'Машинист',chief:'Начальник метро',pro:'Pro'};
  $('curPlan').textContent=pn+(pu&&pk!=='free'?' до '+fmt(pu)+' (осталось '+Math.max(0,Math.ceil((pu-Date.now())/864e5))+' дн.)':'');
  document.querySelectorAll('.plan').forEach(b=>b.onclick=async()=>{const r=await api('/account/plan',{plan:b.dataset.p});if(r.ok){const un=r.j.planUntil?new Date(r.j.planUntil):null,t=PLN[r.j.plan]+(un?' до '+fmt(un):'');$('curPlan').textContent=t;$('plan').textContent=PLN[r.j.plan];$('plan2').textContent=t;mm('msg6','Тариф «'+PLN[r.j.plan]+'» выбран','ok')}else mm('msg6',r.j.error==='rate'?'Подождите 10 минут перед следующей сменой':r.j.error==='banned'?'Аккаунт заблокирован':'Не удалось выбрать тариф','err')});
- $('pubUrl').textContent='…/u/'+nick;$('pubLink').href='https://kirill12633.github.io/Metro.New.Official/u/'+encodeURIComponent(nick);
+ $('pubUrl').textContent='…/u/'+nick;$('pubLink').href='https://kirill12633.github.io/Metro.New.Official/u/?n='+encodeURIComponent(nick);
  $('out').onclick=async()=>{await signOut(auth);location.href=AUTH_PAGE};
 });
 </script>
