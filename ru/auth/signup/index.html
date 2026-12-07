@@ -157,7 +157,7 @@ footer{background:var(--bg2);border-top:1px solid var(--border);padding:44px 0 2
 
    <div class="prov">
     <button class="pbtn gg" id="bGoogle" type="button"><i class="fab fa-google"></i> Продолжить через Google</button>
-    <button class="pbtn dc2 off" data-dev="Discord" type="button"><i class="fab fa-discord"></i> Discord <span class="soon">в разработке</span></button>
+    <button class="pbtn dc2" id="bDiscord" type="button"><i class="fab fa-discord"></i> Продолжить через Discord</button>
     <button class="pbtn rb off" data-dev="Roblox" type="button"><i class="fas fa-gamepad"></i> Roblox <span class="soon">в разработке</span></button>
    </div>
    <div class="or">или почта</div>
@@ -266,7 +266,7 @@ footer{background:var(--bg2);border-top:1px solid var(--border);padding:44px 0 2
 
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import{getAuth,onAuthStateChanged,signInWithPopup,GoogleAuthProvider,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,sendEmailVerification,updateProfile,deleteUser,signOut,getMultiFactorResolver,TotpMultiFactorGenerator}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{getAuth,onAuthStateChanged,signInWithPopup,GoogleAuthProvider,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,sendEmailVerification,updateProfile,deleteUser,signOut,signInWithCustomToken,getMultiFactorResolver,TotpMultiFactorGenerator}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import{getFirestore,doc,setDoc,getDoc,updateDoc,addDoc,collection,serverTimestamp,Timestamp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig={apiKey:"AIzaSyDNAyhui3Lc_IX0wuot7_Z6Vdf9Bw5A9mE",authDomain:"metro-new-85226.firebaseapp.com",databaseURL:"https://metro-new-85226-default-rtdb.firebaseio.com",projectId:"metro-new-85226",storageBucket:"metro-new-85226.firebasestorage.app",messagingSenderId:"905640751733",appId:"1:905640751733:web:f1ab3a1b119ca1e245fe3c"};
@@ -276,6 +276,7 @@ const WORKER="https://metro-new-singup.kirilltyr123.workers.dev"; // адрес 
 const CONSENT_VER="2026-11";
 
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);auth.languageCode='ru';
+const okV=u=>u.emailVerified||u.providerData.length===0;
 const $=id=>document.getElementById(id);
 const nq=new URLSearchParams(location.search).get('next');
 const NEXT=(nq&&nq.startsWith(SITE))?nq:AFTER_LOGIN;
@@ -362,8 +363,8 @@ async function run(fn){if(busy)return;busy=true;document.querySelectorAll('.btn,
 const LAST='mn_last_login';
 function last(){try{return JSON.parse(ls.get(LAST)||'null')}catch(e){return null}}
 function maskMail(e){if(!e)return'';const[a,d]=e.split('@');return a.charAt(0)+'***@'+d}
-function renderCont(){const l=last(),show=l&&l.n&&mode==='login'&&!auth.currentUser;$('cont').classList.toggle('hide',!show);if(!show)return;$('contA').textContent=l.n.charAt(0).toUpperCase();$('contN').textContent='Продолжить как '+l.n;$('contM').textContent=maskMail(l.e)+(l.m==='google'?' · Google':'')}
-$('contBtn').onclick=()=>{const l=last();if(!l)return;if(l.m==='google')googleLogin(l.e);else{$('lEmail').value=l.e||'';$('cont').classList.add('hide');$('lPass').focus()}};
+function renderCont(){const l=last(),show=l&&l.n&&mode==='login'&&!auth.currentUser;$('cont').classList.toggle('hide',!show);if(!show)return;$('contA').textContent=l.n.charAt(0).toUpperCase();$('contN').textContent='Продолжить как '+l.n;$('contM').textContent=maskMail(l.e)+(l.m==='google'?' · Google':l.m==='discord'?' · Discord':'')}
+$('contBtn').onclick=()=>{const l=last();if(!l)return;if(l.m==='google')googleLogin(l.e);else if(l.m==='discord'){$('bDiscord').click()}else{$('lEmail').value=l.e||'';$('cont').classList.add('hide');$('lPass').focus()}};
 $('contNo').onclick=()=>{ls.del(LAST);renderCont()};
 
 // ===== профиль в Firestore =====
@@ -440,7 +441,7 @@ $('forgot').onclick=()=>run(async()=>{
 
 // подтверждение почты
 function vmsg(t,k){const m=$('vMsg');m.className='msg'+(t?' '+k:'');m.textContent=t||''}
-$('vCheck').onclick=async()=>{const u=auth.currentUser;if(!u)return;try{await u.reload();await u.getIdToken(true)}catch(e){}if(u.emailVerified)route(u);else vmsg('Почта пока не подтверждена. Перейдите по ссылке в письме.','err')};
+$('vCheck').onclick=async()=>{const u=auth.currentUser;if(!u)return;try{await u.reload();await u.getIdToken(true)}catch(e){}if(okV(u))route(u);else vmsg('Почта пока не подтверждена. Перейдите по ссылке в письме.','err')};
 let cd=0;
 $('vResend').onclick=async()=>{const u=auth.currentUser;if(!u||cd)return;try{await sendEmailVerification(u);vmsg('Письмо отправлено ещё раз','ok');cd=60;const b=$('vResend'),t=setInterval(()=>{cd--;b.disabled=cd>0;if(cd<=0)clearInterval(t)},1000);b.disabled=true}catch(e){vmsg(e.code==='auth/too-many-requests'?'Слишком часто. Подождите немного':'Не удалось отправить письмо','err')}};
 $('vOut').onclick=$('logout').onclick=()=>signOut(auth);
@@ -461,12 +462,12 @@ function route(u){
  const pf=!!(pendingFinish&&u);$('finishView').classList.toggle('hide',!pf);
  if(pf){['authView','verifyView','doneView'].forEach(i=>$(i).classList.add('hide'));mountTs2();return}
  $('authView').classList.toggle('hide',!!u);
- $('verifyView').classList.toggle('hide',!(u&&!u.emailVerified));
- $('doneView').classList.toggle('hide',!(u&&u.emailVerified));
+ $('verifyView').classList.toggle('hide',!(u&&!okV(u)));
+ $('doneView').classList.toggle('hide',!(u&&okV(u)));
  if(!u){redirected=false;renderCont();return}
- if(!u.emailVerified){$('vMail').textContent=u.email||'';return}
+ if(!okV(u)){$('vMail').textContent=u.email||'';return}
  const n=u.displayName||'Игрок';$('uName').textContent='Привет, '+n+'!';$('uAv').textContent=n.charAt(0).toUpperCase();$('goHome').href=NEXT;
- if(!redirected){redirected=true;setTimeout(()=>{if(auth.currentUser&&auth.currentUser.emailVerified)location.href=NEXT},1500)}
+ if(!redirected){redirected=true;setTimeout(()=>{if(auth.currentUser&&okV(auth.currentUser))location.href=NEXT},1500)}
 }
 let profChecked=false;
 onAuthStateChanged(auth,async u=>{
@@ -475,6 +476,12 @@ onAuthStateChanged(auth,async u=>{
   try{const t=await u.getIdToken(),r=await fetch(WORKER+'/account/me',{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:'{}'});if(r.ok){const j=await r.json();if(j.me===null)pendingFinish={user:u,method:u.providerData.some(x=>x.providerId==='google.com')?'google':'email'}}}catch(e){}}
  route(u)
 });
+// ===== вход через Discord: кнопка и возврат с токеном (в адресе после #, на сервер не уходит) =====
+$('bDiscord').onclick=()=>{location.href=WORKER+'/auth/discord/start?return='+encodeURIComponent(location.origin+location.pathname+location.search)};
+{const h=location.hash,m=h.match(/[#&]dt=([^&]+)/),e=h.match(/[#&]derr=([a-z]+)/);
+ if(m||e)history.replaceState(null,'',location.pathname+location.search);
+ if(m)run(async()=>{const c=await signInWithCustomToken(auth,decodeURIComponent(m[1]));await afterAuth(c.user,'discord',{})});
+ else if(e)msg(e[1]==='off'?'Вход через Discord ещё не подключён':'Не удалось войти через Discord. Попробуйте ещё раз.','err')}
 </script>
 </body>
 </html>
