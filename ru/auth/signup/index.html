@@ -122,6 +122,19 @@ footer{background:var(--bg2);border-top:1px solid var(--border);padding:44px 0 2
 @media(max-width:860px){.wrap{grid-template-columns:1fr}.side{order:2;padding-top:0}.box{padding:24px 18px}main{padding:28px 0}}
 @media(max-width:560px){.fl{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.steps{display:flex;justify-content:space-between;margin:0 0 10px}
+.stp{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.72rem;font-weight:700;color:var(--t3);flex:1}
+.stp i{width:32px;height:32px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-style:normal;transition:.3s;background:var(--bg2)}
+.stp.on{color:var(--accent)}.stp.on i{border-color:var(--accent);background:var(--accent);color:#14151f;box-shadow:0 0 0 4px var(--glow)}
+.stp.done i{background:var(--green);border-color:var(--green);color:#fff}
+.stepbar{height:4px;background:var(--border);border-radius:4px;margin:0 0 16px;overflow:hidden}
+.stepbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--green));transition:.4s}
+.step{animation:stepIn .35s ease}.stT{font-size:.82rem;font-weight:700;color:var(--t2);margin-bottom:14px}
+@keyframes stepIn{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+.acts2{display:flex;gap:10px;margin-top:6px}.acts2 .btn{margin:0}.acts2 .btn.sec{flex:0 0 36%;width:auto}
+.backbar{display:flex;gap:10px;flex-wrap:wrap;padding-top:14px}
+.back{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--border);color:var(--t2);border-radius:50px;padding:8px 16px;font:700 .82rem 'Montserrat',sans-serif;text-decoration:none;cursor:pointer;transition:.2s}
+.back:hover{border-color:var(--accent);color:var(--accent)}
 </style>
 </head>
 <body>
@@ -138,6 +151,8 @@ footer{background:var(--bg2);border-top:1px solid var(--border);padding:44px 0 2
   <a href="#" class="login"><i class="fas fa-sign-in-alt"></i> Войти</a>
  </div>
 </nav></div></header>
+<div class="container backbar"><button type="button" class="back" data-fb="https://kirill12633.github.io/Metro.New.Official/ru/">← Назад</button></div>
+<script>document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(".back[data-fb]");if(b){e.preventDefault();if(history.length>1&&document.referrer&&document.referrer.indexOf(location.origin)===0)history.back();else location.href=b.getAttribute("data-fb")}});</script>
 
 <main><div class="container"><div class="wrap">
  <section class="side">
@@ -178,14 +193,22 @@ footer{background:var(--bg2);border-top:1px solid var(--border);padding:44px 0 2
 
    <form id="fReg" class="hide" novalidate autocomplete="off">
     <input class="hp" id="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
-    <div class="f"><label class="l" for="rNick">Имя (псевдоним)</label><div class="inp"><i class="fas fa-user ic"></i><input id="rNick" autocomplete="nickname" maxlength="20" /></div><div class="hint warn"><i class="fas fa-triangle-exclamation"></i> Не рекомендуем использовать настоящее имя. Придумайте псевдоним (3–20 символов).</div></div>
+    
+    <div class="steps" id="steps"><div class="stp on" data-s="1"><i>1</i><span>Знакомство</span></div><div class="stp" data-s="2"><i>2</i><span>Пароль</span></div><div class="stp" data-s="3"><i>3</i><span>Финиш</span></div></div>
+    <div class="stepbar"><i id="stepFill"></i></div>
+    <div class="step" data-s="1"><div class="stT">Шаг 1 из 3 · придумайте псевдоним и укажите почту</div><div class="f"><label class="l" for="rNick">Имя (псевдоним)</label><div class="inp"><i class="fas fa-user ic"></i><input id="rNick" autocomplete="nickname" maxlength="20" /></div><div class="hint warn"><i class="fas fa-triangle-exclamation"></i> Не рекомендуем использовать настоящее имя. Придумайте псевдоним (3–20 символов).</div></div>
     <div class="f"><label class="l" for="rEmail">Почта</label><div class="inp"><i class="fas fa-envelope ic"></i><input id="rEmail" type="email" autocomplete="email" maxlength="254" /></div><div class="hint">Настоящая личная почта. Одноразовые и ведомственные адреса не принимаются. Мы отправим письмо для подтверждения.</div></div>
-    <div class="f"><label class="l" for="rPass">Пароль</label><div class="inp"><i class="fas fa-lock ic"></i><input id="rPass" type="password" autocomplete="new-password" maxlength="64" /><button type="button" class="eye" data-eye="rPass" aria-label="Показать пароль"><i class="fas fa-eye"></i></button></div><div class="bar"><i id="barI"></i></div><div class="hint" id="barT">От 8 символов, буквы и цифры</div></div>
+    
+     <div class="acts2"><button class="btn" id="n1" type="button">Далее →</button></div></div>
+    <div class="step hide" data-s="2"><div class="stT">Шаг 2 из 3 · создайте надёжный пароль</div><div class="f"><label class="l" for="rPass">Пароль</label><div class="inp"><i class="fas fa-lock ic"></i><input id="rPass" type="password" autocomplete="new-password" maxlength="64" /><button type="button" class="eye" data-eye="rPass" aria-label="Показать пароль"><i class="fas fa-eye"></i></button></div><div class="bar"><i id="barI"></i></div><div class="hint" id="barT">От 8 символов, буквы и цифры</div></div>
     <div class="f"><label class="l" for="rPass2">Повторите пароль</label><div class="inp"><i class="fas fa-lock ic"></i><input id="rPass2" type="password" autocomplete="new-password" maxlength="64" /><button type="button" class="eye" data-eye="rPass2" aria-label="Показать пароль"><i class="fas fa-eye"></i></button></div></div>
-    <label class="chk"><input type="checkbox" id="cTerms" /><span>Я согласен с <a href="https://kirill12633.github.io/Metro.New.Official/ru/help/terms-of-service/" target="_blank" rel="noopener noreferrer">Пользовательским соглашением</a> и <a href="https://kirill12633.github.io/Metro.New.Official/ru/help/privacy-policy/" target="_blank" rel="noopener noreferrer">Политикой конфиденциальности</a></span></label>
+    
+     <div class="acts2"><button class="btn sec" id="b2" type="button">← Назад</button><button class="btn" id="n2" type="button">Далее →</button></div></div>
+    <div class="step hide" data-s="3"><div class="stT">Шаг 3 из 3 · подтвердите согласия и создайте аккаунт</div><label class="chk"><input type="checkbox" id="cTerms" /><span>Я согласен с <a href="https://kirill12633.github.io/Metro.New.Official/ru/help/terms-of-service/" target="_blank" rel="noopener noreferrer">Пользовательским соглашением</a> и <a href="https://kirill12633.github.io/Metro.New.Official/ru/help/privacy-policy/" target="_blank" rel="noopener noreferrer">Политикой конфиденциальности</a></span></label>
     <label class="chk"><input type="checkbox" id="cData" /><span>Я согласен на обработку моих персональных данных (почта, псевдоним, а при входе — IP-адрес и данные устройства) для работы аккаунта и безопасности</span></label>
     <label class="chk"><input type="checkbox" id="cAge" /><span>Мне есть 13 лет или больше</span></label>
-    <button class="btn" id="bReg" type="submit"><i class="fas fa-user-plus"></i> Создать аккаунт</button>
+    
+     <div class="acts2"><button class="btn sec" id="b3" type="button">← Назад</button><button class="btn" id="bReg" type="submit"><i class="fas fa-user-plus"></i> Создать аккаунт</button></div></div>
     <p class="note">Вход через Google на этой вкладке тоже требует всех отметок выше.</p>
    </form>
   </div>
@@ -353,7 +376,7 @@ function bump(){try{const d=JSON.parse(ls.get(LK)||'{}');d.n=(d.n||0)+1;if(d.n>=
 // ===== интерфейс =====
 let mode='login',busy=false,t0=Date.now(),redirected=false,pendingFinish=null;
 function msg(t,k){for(const id of ['msg','fMsg']){const m=$(id);m.className='msg'+(t?' '+(k||'err'):'');m.textContent=t||''}}
-function setMode(m){mode=m;$('tLogin').classList.toggle('on',m==='login');$('tReg').classList.toggle('on',m==='reg');$('fLogin').classList.toggle('hide',m!=='login');$('fReg').classList.toggle('hide',m!=='reg');msg('');t0=Date.now();renderCont()}
+function setMode(m){mode=m;$('tLogin').classList.toggle('on',m==='login');$('tReg').classList.toggle('on',m==='reg');$('fLogin').classList.toggle('hide',m!=='login');$('fReg').classList.toggle('hide',m!=='reg');msg('');t0=Date.now();if(m==='reg')regStep(1);renderCont()}
 $('tLogin').onclick=()=>setMode('login');$('tReg').onclick=()=>setMode('reg');
 if(location.hash==='#register')setMode('reg');
 document.querySelectorAll('.eye').forEach(b=>b.onclick=()=>{const p=$(b.dataset.eye),s=p.type==='password';p.type=s?'text':'password';b.firstElementChild.className='fas '+(s?'fa-eye-slash':'fa-eye')});
@@ -480,6 +503,13 @@ onAuthStateChanged(auth,async u=>{
   try{const t=await u.getIdToken(),r=await fetch(WORKER+'/account/me',{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:'{}'});if(r.ok){const j=await r.json();if(j.me===null)pendingFinish={user:u,method:u.providerData.some(x=>x.providerId==='google.com')?'google':'email'}}}catch(e){}}
  route(u)
 });
+// ===== регистрация по шагам =====
+var rs=1;
+function regStep(n){rs=n;document.querySelectorAll('#fReg .step').forEach(x=>x.classList.toggle('hide',+x.dataset.s!==n));document.querySelectorAll('#steps .stp').forEach(x=>{const k=+x.dataset.s;x.classList.toggle('on',k===n);x.classList.toggle('done',k<n)});$('stepFill').style.width=((n-1)/2*100)+'%';msg('')}
+$('n1').onclick=async()=>{msg('');const nick=$('rNick').value.trim(),email=$('rEmail').value.trim().toLowerCase();let er=checkNick(nick);if(er)return msg(er);$('n1').disabled=true;er=await checkEmail(email);$('n1').disabled=false;if(er)return msg(er);regStep(2)};
+$('n2').onclick=async()=>{msg('');const nick=$('rNick').value.trim(),email=$('rEmail').value.trim().toLowerCase(),p1=$('rPass').value,p2=$('rPass2').value;let er=checkPass(p1,nick,email);if(er)return msg(er);if(p1!==p2)return msg('Пароли не совпадают');$('n2').disabled=true;const bad=await pwned(p1);$('n2').disabled=false;if(bad)return msg('Этот пароль найден в утечках. Придумайте другой');regStep(3)};
+$('b2').onclick=()=>regStep(1);$('b3').onclick=()=>regStep(2);
+$('fReg').addEventListener('keydown',e=>{if(e.key==='Enter'&&rs<3&&e.target.tagName==='INPUT'&&e.target.type!=='checkbox'){e.preventDefault();$('n'+rs).click()}});
 // ===== вход через Discord: кнопка и возврат с токеном (в адресе после #, на сервер не уходит) =====
 $('bDiscord').onclick=()=>{location.href=WORKER+'/auth/discord/start?return='+encodeURIComponent(location.origin+location.pathname+location.search)};
 {const h=location.hash,m=h.match(/[#&]dt=([^&]+)/),e=h.match(/[#&]derr=([a-z]+)/);
