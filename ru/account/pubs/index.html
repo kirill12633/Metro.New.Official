@@ -54,6 +54,8 @@ textarea:focus{border-color:var(--accent)}
   <a href="#" class="login"><i class="fas fa-user"></i> Кабинет</a>
  </div>
 </nav></div></header>
+<div class="container backbar"><button type="button" class="back" data-fb="https://kirill12633.github.io/Metro.New.Official/ru/account/">← Назад</button><a class="back" href="https://kirill12633.github.io/Metro.New.Official/ru/account/"><i class="fas fa-gear"></i> В настройки</a></div>
+<script>document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(".back[data-fb]");if(b){e.preventDefault();if(history.length>1&&document.referrer&&document.referrer.indexOf(location.origin)===0)history.back();else location.href=b.getAttribute("data-fb")}});</script>
 <main><div class="container"><div class="acc" style="max-width:1000px">
  <div id="listView">
   <div class="card2"><h2 style="font-size:1.3rem!important"><i class="fas fa-box-archive"></i> Публикации</h2>
@@ -158,7 +160,7 @@ async function showDetail(pid){
  const au=mk('div','warn');au.style.margin='6px 0';au.append('Автор: ');const al=mk('a',null,p.author);al.href=SITE+'u/?n='+encodeURIComponent(p.ownerNick);al.style.cssText='color:var(--accent);font-weight:700;text-decoration:none';au.appendChild(al);au.append(' · '+(p.createdAt?new Date(p.createdAt).toLocaleDateString('ru-RU'):'')+' · скачиваний: '+p.downloads);
  const tg=mk('div','chips');p.tags.forEach(x=>tg.appendChild(chip('#'+x)));
  const bar=mk('div','acts');bar.style.marginTop='12px';
- const sh=mk('button','btn sec','Поделиться');sh.type='button';sh.onclick=async()=>{const l=SITE+'ru/pubs/?id='+p.id;try{await navigator.clipboard.writeText(l);sh.textContent='Ссылка скопирована'}catch(e){sh.textContent=l}};
+ const sh=mk('button','btn sec','Поделиться');sh.type='button';sh.onclick=async()=>{const l=SITE+'ru/account/pubs/?id='+p.id;try{await navigator.clipboard.writeText(l);sh.textContent='Ссылка скопирована'}catch(e){sh.textContent=l}};
  const fv=mk('button','btn sec','☆ В избранное');fv.type='button';fv.id='favBtn';fv.onclick=async()=>{if(!user){location.href=AUTH_PAGE+'?next='+encodeURIComponent(location.href);return}const on=!favs.includes(p.id),r=await api('/pub/fav',{id:p.id,on});if(r.ok){favs=r.j.favs||[];paintFav()}};
  bar.append(sh,fv);head.append(h,au,tg,bar);d.appendChild(head);
  if(p.gallery.length){const gc=mk('div','card2'),g=mk('div','gal'),main=img(p.gallery[0],'main'),th=mk('div','th');p.gallery.forEach((u,i)=>{if(!PHOTO_OK(u))return;const t=img(u);if(i===0)t.className='on';t.onclick=()=>{main.src=u;[...th.children].forEach(c=>c.classList.remove('on'));t.classList.add('on')};th.appendChild(t)});g.append(main,th);gc.appendChild(g);d.appendChild(gc)}
