@@ -54,11 +54,14 @@ textarea:focus{border-color:var(--accent)}
   <a href="#" class="login"><i class="fas fa-user"></i> Кабинет</a>
  </div>
 </nav></div></header>
+<div class="container backbar"><button type="button" class="back" data-fb="https://kirill12633.github.io/Metro.New.Official/ru/account/">← Назад</button><a class="back" href="https://kirill12633.github.io/Metro.New.Official/ru/account/"><i class="fas fa-gear"></i> В настройки</a></div>
+<script>document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(".back[data-fb]");if(b){e.preventDefault();if(history.length>1&&document.referrer&&document.referrer.indexOf(location.origin)===0)history.back();else location.href=b.getAttribute("data-fb")}});</script>
 <main><div class="container"><div class="acc" style="max-width:900px">
  <div class="load" id="load"><i class="fas fa-spinner fa-spin"></i> Загрузка…</div>
  <div class="hide" id="main" style="display:grid;gap:14px">
   <div class="card2"><h2 style="font-size:1.2rem!important"><i class="fas fa-upload"></i> Опубликовать файл</h2>
    <div class="nb">Публикации видят все. Публикуя файл, вы подтверждаете, что вправе его распространять. Новые публикации проверяет администрация; у аккаунтов с галочкой проекта они выходят сразу. Нужен созданный <a class="link" href="https://kirill12633.github.io/Metro.New.Official/ru/account/profile/">публичный профиль</a>.</div></div>
+  <div class="nb" id="quotaBox"></div>
   <form id="f" class="card2" novalidate style="display:grid;gap:12px">
    <div class="f"><label class="l" for="title">Заголовок</label><div class="inp"><input id="title" maxlength="60" style="padding-left:14px" /></div></div>
    <div class="f"><label class="l" for="ver">Версия</label><div class="inp"><input id="ver" maxlength="20" placeholder="v1.0" style="padding-left:14px" /></div></div>
@@ -153,10 +156,11 @@ onAuthStateChanged(auth,async u=>{
   if(r.j.error==='no_profile'){location.replace(AUTH_PAGE+'?next='+encodeURIComponent(location.href));return false}
   if(!r.ok){$('load').textContent='Сервер ответил не так, как нужно (код '+r.status+')';return false}
   $('load').classList.add('hide');$('main').classList.remove('hide');$('upBox').classList.toggle('hide',!r.j.storage);
+  {const q=r.j.quota||0,qb=$('quotaBox');qb.textContent=q?('Ваш статус позволяет до '+q+' публикаций. Сейчас: '+r.j.items.length+'.'):'Публиковать файлы могут владельцы галочки («Подтверждено проектом»: до 5 файлов, платная: до 4) и пользователи тарифа Pro (до 5 файлов). Pro можно выбрать бесплатно на 10 дней в кабинете.';if(!q){const a=document.createElement('a');a.href=SITE+'ru/account/#plan-card';a.className='link';a.textContent=' Выбрать Pro';qb.appendChild(a)}$('f').style.display=q&&r.j.items.length<q?'grid':'none';if(q&&r.j.items.length>=q)qb.textContent+=' Лимит исчерпан: удалите одну из публикаций, чтобы добавить новую.'}
   const box=$('mine');box.textContent='';
   if(!r.j.items.length)box.textContent='Пока нет публикаций.';
   r.j.items.forEach(it=>{const row=mk('div','src'),t=mk('div'),b=mk('b',null,it.title),s=mk('div','warn',(ST[it.status]||it.status)+' · скачиваний: '+it.downloads+(it.hasSite?' · файл на сайте':''));s.style.margin='2px 0 0';t.append(b,s);const acts=mk('div','acts');acts.style.margin='0';
-   if(it.status==='published'){const o=mk('a','btn sec','Открыть');o.href=SITE+'ru/pubs/?id='+it.id;o.style.cssText='padding:6px 14px;margin:0;font-size:.8rem';acts.appendChild(o)}
+   if(it.status==='published'){const o=mk('a','btn sec','Открыть');o.href=SITE+'ru/account/pubs/?id='+it.id;o.style.cssText='padding:6px 14px;margin:0;font-size:.8rem';acts.appendChild(o)}
    const d=mk('button','btn sec','Удалить');d.type='button';d.style.cssText='padding:6px 14px;margin:0;font-size:.8rem';d.onclick=async()=>{if(!confirm('Удалить публикацию «'+it.title+'»?'))return;const x=await api('/pub/delete',{id:it.id});if(x.ok)loadMine();else msg(x.j.message||'Не удалось удалить','err')};acts.appendChild(d);
    row.append(t,acts);row.style.marginBottom='8px';box.appendChild(row)});
   return true;
