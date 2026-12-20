@@ -42,7 +42,7 @@
  <div class="card2 hide" id="closed"><h2><i class="fas fa-calendar"></i> Итоги года</h2><p id="closedT" class="warn"></p></div>
  <div id="deck" class="hide" style="display:grid;gap:14px">
   <div class="rbar" id="rbar"></div>
-  <div class="card2 slide" id="slide"><div class="ric"><i id="rIc"></i></div><div class="rbig" id="rBig"></div><h2 id="rT"></h2><p id="rP"></p><div class="acts hide" id="fin" style="justify-content:center"><button class="btn" id="share" type="button"><i class="fas fa-share-nodes"></i> Скопировать итоги</button><a class="btn sec" href="https://kirill12633.github.io/Metro.New.Official/ru/account/">Закрыть</a></div></div>
+  <div class="card2 slide" id="slide"><div class="ric"><i id="rIc"></i></div><div class="rbig" id="rBig"></div><h2 id="rT"></h2><p id="rP"></p><div class="acts hide" id="fin" style="justify-content:center"><button class="btn" id="carBtn" type="button"><i class="fas fa-images"></i> Создать карусель</button><button class="btn sec" id="share" type="button"><i class="fas fa-share-nodes"></i> Скопировать итоги</button><a class="btn sec" href="https://kirill12633.github.io/Metro.New.Official/ru/account/">Закрыть</a></div><p class="warn hide" id="carHint"></p></div>
   <div class="acts2"><button class="btn sec" id="rPrev" type="button">← Назад</button><button class="btn" id="rNext" type="button">Далее →</button></div>
   <p class="warn" style="text-align:center">Итоги считаются на лету из ваших данных и нигде не сохраняются. Здесь нет паролей, IP-адресов, почты и других личных данных. После 1 января страница закроется.</p>
  </div>
@@ -112,20 +112,38 @@ onAuthStateChanged(auth,async u=>{
  if(r&&d.error==='no_profile'){location.replace(AUTH_PAGE+'?next='+encodeURIComponent(location.href));return}
  if(!r||!r.ok||d.error){$('closed').classList.remove('hide');$('closedT').textContent=(d&&d.message)||'Итоги года открываются 1 декабря и доступны до 1 января.';return}
  const c=d.community,top=(c.top||[]).filter(x=>x.t).map(x=>x.t).join(', ');
+ const PN={free:'Стартовый',machinist:'Машинист',chief:'Начальник метро',pro:'Pro'};
+ const PT={free:'Вы пока на стартовом тарифе. Любой тариф можно попробовать бесплатно на 10 дней.',machinist:'Машинист: хорошее начало! Впереди «Начальник метро» и Pro.',chief:'Начальник метро: серьёзный уровень, вам доступна почти вся программа.',pro:'Pro: максимум возможностей, включая публикацию файлов.'};
+ const until=d.planUntil&&d.plan!=='free'?' Действует до '+new Date(d.planUntil).toLocaleDateString('ru-RU')+'.':'';
  const S=[
   {ic:'fa-train-subway',big:d.days+' дн.',t:'Вы с нами',p:d.joinedThisYear?'Вы присоединились в '+d.year+' году. Добро пожаловать!':'Вы в Метро New уже давно. Спасибо, что остаётесь!'},
   {ic:'fa-right-to-bracket',big:String(d.logins),t:'Входов в аккаунт',p:'Столько раз вы заходили на сайт с момента регистрации.'},
   {ic:'fa-box-archive',big:String(d.publications),t:'Ваши публикации',p:d.publications?'Ваши файлы скачали '+d.myDownloads+' раз.':'Вы ещё ничего не публиковали. Может быть, в новом году?'},
-  {ic:'fa-star',big:String(d.favs),t:'В избранном',p:(d.hasProfile?'Публичный профиль создан. ':'Публичного профиля пока нет. ')+(d.hasTeam?'Вы состоите в команде. ':'')+(d.verify?'У вашего профиля есть галочка.':'')},
+  {ic:'fa-star',big:String(d.favs),t:'В избранном',p:(d.hasProfile?'Публичный профиль создан. ':'Публичного профиля пока нет. ')+(d.verify?'У вашего профиля есть галочка.':'')},
   {ic:'fa-trophy',big:d.achievements+' из '+d.achievementsTotal,t:'Достижения',p:d.achievements>=5?'Отличный результат!':'Есть к чему стремиться: загляните в чек-лист в настройках.'},
+  {ic:'fa-crown',big:PN[d.plan]||d.plan,t:'Ваш тариф',p:(PT[d.plan]||'')+until+' Тарифы сейчас временные и бесплатные.'},
+  ...(d.team?[{ic:'fa-people-group',big:String(d.team.members),t:'Команда «'+d.team.name+'»',p:d.team.owner?'Вы капитан этой команды. Участников: '+d.team.members+'.':'Вы командный игрок. Участников: '+d.team.members+'.'}]:[]),
+  {ic:'fa-medal',big:String(d.awards.length),t:'Награды года',p:d.awards.length?d.awards.join(' · '):'Пока без наград. Выполняйте задания в чек-листе и публикуйте файлы.'},
   {ic:'fa-users',big:String(c.players),t:'Игроков на сайте',p:'Профилей: '+c.profiles+', публикаций: '+c.publications+(top?'. Самые популярные: '+top+'.':'.')},
-  {ic:'fa-heart',big:d.year,t:'Спасибо, что вы с нами!',p:'С наступающим! До встречи на линиях Метро New.',fin:true}
+  {ic:'fa-heart',big:d.year,t:'Спасибо, что вы с нами!',p:'С наступающим! Можно сделать из итогов карусель и поделиться ею.',fin:true}
  ];
+ const buildCarousel=()=>{
+  const sl=[{type:'cover',badge:'ИТОГИ ГОДА',kicker:'МЕТРО NEW '+d.year,title:'Мой '+d.year+' в Метро New',text:d.days+' дн. с проектом',items:'',source:'',date:new Date().toLocaleDateString('ru-RU'),img:'',x:0,y:0,z:1}];
+  const add=(badge,kicker,title,text)=>sl.push({type:'text',badge,kicker,title,text,items:'',source:'',date:'',img:'',x:0,y:0,z:1});
+  add('ВХОДЫ','АКТИВНОСТЬ',d.logins+' входов','Столько раз я заходил(а) на сайт проекта.');
+  if(d.publications)add('ПУБЛИКАЦИИ','ТВОРЧЕСТВО',d.publications+' публикаций','Мои файлы скачали '+d.myDownloads+' раз.');
+  add('ДОСТИЖЕНИЯ','ПРОГРЕСС',d.achievements+' из '+d.achievementsTotal,'Выполнено достижений в кабинете.');
+  add('ТАРИФ','ПОДПИСКА',PN[d.plan]||d.plan,PT[d.plan]||'');
+  if(d.awards.length)add('НАГРАДЫ','ЗА ГОД',d.awards.slice(0,3).join(', '),'Награды года в Метро New.');
+  sl.push({type:'cta',badge:String(d.year),kicker:'ПРИСОЕДИНЯЙСЯ',title:'Метро New',text:'Проект о метрополитене в Roblox.',items:'ОТКРЫТЬ САЙТ',source:'',date:'',img:'',x:0,y:0,z:1});
+  return{size:'story',font:"'Montserrat',sans-serif",accent:'#ffa502',progress:true,counter:true,logo:true,logoUrl:SITE+'ru/images/metro-icon.png',logoPos:'tr',logoOp:90,mark:'',link:SITE,tags:'#МетроNew #Итоги'+d.year,caption:'Мой '+d.year+' в Метро New! '+d.days+' дн. с проектом, '+d.logins+' входов. Присоединяйся: '+SITE,img:'',slides:sl};
+ };
  let i=0;const bar=$('rbar');S.forEach(()=>bar.appendChild(document.createElement('i')));
  function draw(){const s=S[i],sl=$('slide');sl.style.animation='none';void sl.offsetWidth;sl.style.animation='';$('rIc').className='fas '+s.ic;$('rBig').textContent=s.big;$('rT').textContent=s.t;$('rP').textContent=s.p;$('fin').classList.toggle('hide',!s.fin);[...bar.children].forEach((x,k)=>x.classList.toggle('on',k<=i));$('rPrev').disabled=i===0;$('rNext').disabled=i===S.length-1}
  $('rNext').onclick=()=>{if(i<S.length-1){i++;draw()}};$('rPrev').onclick=()=>{if(i>0){i--;draw()}};
  document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')$('rNext').click();if(e.key==='ArrowLeft')$('rPrev').click()});
  $('share').onclick=async()=>{const txt='Мой '+d.year+' в Метро New: '+d.days+' дн. с проектом, входов: '+d.logins+', публикаций: '+d.publications+', достижений: '+d.achievements+' из '+d.achievementsTotal+'. '+SITE;try{await navigator.clipboard.writeText(txt);$('share').textContent='Скопировано'}catch(e){$('share').textContent='Не удалось скопировать'}};
+ $('carBtn').onclick=()=>{const blob=new Blob([JSON.stringify(buildCarousel(),null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='metro-new-itogi-'+d.year+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);$('carHint').textContent='Файл скачан. В редакторе нажмите «Импорт CSV или JSON» и выберите его. В файле только цифры итогов, без ника и личных данных.';$('carHint').classList.remove('hide');window.open(SITE+'ru/tools/carousel-editor/','_blank','noopener')};
  $('deck').classList.remove('hide');draw();
 });
 
