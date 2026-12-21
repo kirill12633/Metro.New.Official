@@ -47,6 +47,12 @@
   <p class="warn" style="text-align:center">Итоги считаются на лету из ваших данных и нигде не сохраняются. Здесь нет паролей, IP-адресов, почты и других личных данных. После 1 января страница закроется.</p>
  </div>
 </div></div></main>
+<div class="mdl hide" id="carM"><div class="mdlBox" style="max-width:520px"><button class="mx" id="carX" type="button" aria-label="Закрыть">×</button>
+ <h2 style="font-size:1.2rem;margin-bottom:10px">Как открыть карусель в редакторе</h2>
+ <div class="nb" style="margin-bottom:12px">После нажатия вас перекинет на страницу редактора, а на устройство скачается файл. Его нужно загрузить в редакторе:</div>
+ <ol style="list-style:decimal;padding-left:20px;display:grid;gap:6px;color:var(--t2);font-weight:500;font-size:.9rem;margin-bottom:14px"><li>Найдите раздел <b>📥 Импорт и экспорт (CSV, JSON, текст)</b>.</li><li>Нажмите <b>Импорт CSV или JSON</b>.</li><li>Выберите скачанный файл <b>metro-new-itogi.json</b>.</li></ol>
+ <div class="acts"><button class="btn" id="carGo" type="button">Понятно, создать карусель</button><a class="btn sec hide" id="carHelp" href="#" target="_blank" rel="noopener noreferrer"><i class="fas fa-circle-play"></i> Видео-инструкция</a></div>
+ <p class="warn">В файле только цифры итогов, без ника и личных данных.</p></div></div>
 <footer><div class="container">
  <div class="ft">
   <div class="fb"><img src="https://kirill12633.github.io/Metro.New.Official/ru/images/metro-icon.png" alt="Метро New" /><div class="bn">Метро New</div><p>Проект о метрополитене в Roblox. Присоединяйся к нашему сообществу!</p>
@@ -104,6 +110,12 @@ document.addEventListener('click',e=>{if(!$('dd').contains(e.target))$('dd').cla
 $('yr').textContent=new Date().getFullYear();
 const mk=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
 
+// ВСТАВЬТЕ ССЫЛКИ СЮДА (между кавычками). Пусто = не показывать.
+const RECAP_VIDEO_URL='';        // видео итогов: ссылка на YouTube (https://youtu.be/…) или на .mp4/.webm на github.io
+const RECAP_VIDEO_TITLE='';      // заголовок слайда с видео (необязательно)
+const RECAP_VIDEO_TEXT='';       // подпись под видео (необязательно)
+const CAROUSEL_HELP_VIDEO='';    // ссылка на видео-инструкцию по импорту в редактор каруселей
+const parseV=u=>{u=(u||'').trim();if(!u)return null;const m=u.match(/^https:\/\/(?:www\.|m\.)?youtube\.com\/watch\?(?:[^#]*&)?v=([\w-]{11})/)||u.match(/^https:\/\/youtu\.be\/([\w-]{11})/)||u.match(/^https:\/\/(?:www\.)?youtube\.com\/(?:embed|shorts|live)\/([\w-]{11})/);if(m)return{type:'youtube',id:m[1]};try{const x=new URL(u);if(x.protocol==='https:'&&/\.(mp4|webm)$/i.test(x.pathname)&&['github.io','githubusercontent.com'].some(h=>x.hostname===h||x.hostname.endsWith('.'+h)))return{type:'file',url:x.toString()}}catch(e){}return null};
 onAuthStateChanged(auth,async u=>{
  if(!u||!okV(u)){location.replace(AUTH_PAGE+'?next='+encodeURIComponent(location.href));return}
  const t=await u.getIdToken();
@@ -112,6 +124,7 @@ onAuthStateChanged(auth,async u=>{
  if(r&&d.error==='no_profile'){location.replace(AUTH_PAGE+'?next='+encodeURIComponent(location.href));return}
  if(!r||!r.ok||d.error){$('closed').classList.remove('hide');$('closedT').textContent=(d&&d.message)||'Итоги года открываются 1 декабря и доступны до 1 января.';return}
  const c=d.community,top=(c.top||[]).filter(x=>x.t).map(x=>x.t).join(', ');
+ const vFile=parseV(RECAP_VIDEO_URL),vid=vFile?{...vFile,title:RECAP_VIDEO_TITLE||'Видео от команды Метро New',text:RECAP_VIDEO_TEXT}:d.video;
  const PN={free:'Стартовый',machinist:'Машинист',chief:'Начальник метро',pro:'Pro'};
  const PT={free:'Вы пока на стартовом тарифе. Любой тариф можно попробовать бесплатно на 10 дней.',machinist:'Машинист: хорошее начало! Впереди «Начальник метро» и Pro.',chief:'Начальник метро: серьёзный уровень, вам доступна почти вся программа.',pro:'Pro: максимум возможностей, включая публикацию файлов.'};
  const until=d.planUntil&&d.plan!=='free'?' Действует до '+new Date(d.planUntil).toLocaleDateString('ru-RU')+'.':'';
@@ -125,7 +138,7 @@ onAuthStateChanged(auth,async u=>{
   ...(d.team?[{ic:'fa-people-group',big:String(d.team.members),t:'Команда «'+d.team.name+'»',p:d.team.owner?'Вы капитан этой команды. Участников: '+d.team.members+'.':'Вы командный игрок. Участников: '+d.team.members+'.'}]:[]),
   {ic:'fa-medal',big:String(d.awards.length),t:'Награды года',p:d.awards.length?d.awards.join(' · '):'Пока без наград. Выполняйте задания в чек-листе и публикуйте файлы.'},
   {ic:'fa-users',big:String(c.players),t:'Игроков на сайте',p:'Профилей: '+c.profiles+', публикаций: '+c.publications+(top?'. Самые популярные: '+top+'.':'.')},
-  ...(d.video?[{ic:'fa-circle-play',big:'',t:d.video.title,p:d.video.text||'',video:d.video}]:[]),
+  ...(vid?[{ic:'fa-circle-play',big:'',t:vid.title,p:vid.text||'',video:vid}]:[]),
   {ic:'fa-heart',big:d.year,t:d.finalTitle||'Спасибо, что вы с нами!',p:d.finalText||'С наступающим! Можно сделать из итогов карусель и поделиться ею.',fin:true}
  ];
  const buildCarousel=()=>{
@@ -147,7 +160,8 @@ onAuthStateChanged(auth,async u=>{
  $('rNext').onclick=()=>{if(i<S.length-1){i++;draw()}};$('rPrev').onclick=()=>{if(i>0){i--;draw()}};
  document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')$('rNext').click();if(e.key==='ArrowLeft')$('rPrev').click()});
  $('share').onclick=async()=>{const txt='Мой '+d.year+' в Метро New: '+d.days+' дн. с проектом, входов: '+d.logins+', публикаций: '+d.publications+', достижений: '+d.achievements+' из '+d.achievementsTotal+'. '+SITE;try{await navigator.clipboard.writeText(txt);$('share').textContent='Скопировано'}catch(e){$('share').textContent='Не удалось скопировать'}};
- $('carBtn').onclick=()=>{const blob=new Blob([JSON.stringify(buildCarousel(),null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='metro-new-itogi-'+d.year+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);$('carHint').textContent='Файл скачан. В редакторе нажмите «Импорт CSV или JSON» и выберите его. В файле только цифры итогов, без ника и личных данных.';$('carHint').classList.remove('hide');window.open(SITE+'ru/tools/carousel-editor/','_blank','noopener')};
+ $('carBtn').onclick=()=>$('carM').classList.remove('hide');$('carX').onclick=()=>$('carM').classList.add('hide');$('carM').addEventListener('click',e=>{if(e.target.id==='carM')$('carM').classList.add('hide')});if(/^https:\/\//.test(CAROUSEL_HELP_VIDEO)){$('carHelp').href=CAROUSEL_HELP_VIDEO;$('carHelp').classList.remove('hide')}
+ $('carGo').onclick=()=>{$('carM').classList.add('hide');const blob=new Blob([JSON.stringify(buildCarousel(),null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='metro-new-itogi.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);$('carHint').textContent='Файл скачан. В редакторе нажмите «Импорт CSV или JSON» и выберите его. В файле только цифры итогов, без ника и личных данных.';$('carHint').classList.remove('hide');window.open(SITE+'ru/tools/carousel-editor/','_blank','noopener')};
  $('deck').classList.remove('hide');draw();
 });
 
