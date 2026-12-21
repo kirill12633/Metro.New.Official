@@ -39,7 +39,7 @@
  <div class="load" id="load">Загрузка…</div>
  <div id="main" class="hide" style="display:grid;gap:14px">
   <div class="card2"><h2 style="font-size:1.25rem!important"><i class="fas fa-file-signature"></i> Согласия и рассылки</h2>
-   <p class="warn" style="margin:0 0 12px">Выберите, о чём вам сообщать. Сообщения приходят в Telegram или Discord, если вы подключили их в настройках (раздел «Уведомления»). Почтой мы не рассылаем. Все пункты включены по умолчанию, их можно менять в любой момент.</p>
+   <p class="warn" style="margin:0 0 12px">Выберите, о чём вам сообщать. Все пункты включены по умолчанию, их можно менять в любой момент. Рассылки (новости, события и другие) пока в разработке: выбор каналов для них появится позже. Сейчас работают только уведомления о безопасности: в Telegram и Discord (по вашему выбору) и на почту (только важное).</p>
    <div class="acts"><button class="btn sec" id="allOn" type="button">Включить всё</button><button class="btn sec" id="allOff" type="button">Выключить необязательные</button></div></div>
   <div class="card2" id="list"></div>
   <div class="card2 hide" id="secWarn" style="border-color:var(--red)"><h2 style="color:var(--red)"><i class="fas fa-triangle-exclamation"></i> Вы отключаете уведомления о безопасности</h2>
@@ -108,6 +108,7 @@ $('yr').textContent=new Date().getFullYear();
 const mk=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
 
 const ITEMS=[['news','Новости проекта','Новости сайта и игры, анонсы станций и поездов.'],['updates','Обновления игры','Что нового в версиях, технические работы.'],['events','События и конкурсы','Ивенты, конкурсы и розыгрыши среди участников.'],['pubs','Публикации','Новые публикации в каталоге и статус ваших файлов.'],['polls','Опросы сообщества','Голосования и опросы о развитии проекта.'],['recap','Итоги года','Баннер и страница с итогами года (с 1 декабря до 1 января).'],['security','Уведомления о безопасности','Сообщения о подозрительных входах и новых устройствах. Рекомендуем не отключать.']];
+const secState={tg:true,dc:true};
 onAuthStateChanged(auth,async u=>{
  if(!u||!okV(u)){location.replace(AUTH_PAGE+'?next='+encodeURIComponent(location.href));return}
  const api=async(p,b)=>{const t=await u.getIdToken(),r=await fetch(WORKER+p,{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(b||{})});return{ok:r.ok,status:r.status,j:await r.json().catch(()=>({}))}};
@@ -117,7 +118,15 @@ onAuthStateChanged(auth,async u=>{
  if(!g.ok||!g.j.prefs){$('load').textContent='Сервер ответил не так, как нужно (код '+g.status+')';return}
  $('load').classList.add('hide');$('main').classList.remove('hide');
  const box={};
- ITEMS.forEach(([k,t,d])=>{const row=mk('label','sw'),tx=mk('div'),b=mk('b',null,t),s=mk('small',null,d),i=document.createElement('input');i.type='checkbox';i.checked=g.j.prefs[k]!==false;box[k]=i;tx.append(b,s);row.append(tx,i);$('list').appendChild(row)});
+ ITEMS.forEach(([k,t,d])=>{const row=mk('div','sw'),tx=mk('div'),b=mk('b',null,t),s=mk('small',null,d),i=document.createElement('input');i.type='checkbox';i.checked=g.j.prefs[k]!==false;i.setAttribute('aria-label',t);box[k]=i;tx.append(b,s);
+  const ch=mk('div','chips');ch.style.marginTop='8px';
+  if(k==='security'){
+   const C=g.j.channels||{},SC=g.j.secCh||{tg:true,dc:true};
+   const mkc=(name,key,linked)=>{const c=mk('button','chc');c.type='button';if(linked){let on=SC[key]!==false;secState[key]=on;const paint=()=>{c.textContent=name+(on?' · вкл':' · выкл');c.classList.toggle('on',on);c.classList.toggle('off',!on)};paint();c.onclick=()=>{on=!on;secState[key]=on;paint()}}else{c.textContent=name+' · подключить';c.classList.add('off');c.onclick=()=>{try{sessionStorage.setItem('mn_tab','nt')}catch(e){}location.href=SITE+'ru/account/'}}ch.appendChild(c)};
+   mkc('Telegram','tg',C.tg);mkc('Discord','dc',C.dc);ch.appendChild(mk('span','chc on lock','Почта · только важное'));
+   tx.appendChild(ch);tx.appendChild(mk('small',null,'Почта: только важные сообщения о безопасности аккаунта (блокировка, предупреждение, решение по апелляции, удаление аккаунта). Уведомления о входах на почту не приходят, но мы вправе писать на почту аккаунта, если это необходимо.'));
+  }else{['Telegram','Discord','Почта'].forEach(n=>{const c=mk('span','chc off',n);c.title='В разработке';ch.appendChild(c)});ch.appendChild(mk('small',null,'каналы: в разработке'));tx.appendChild(ch)}
+  row.append(tx,i);$('list').appendChild(row)});
  if(g.j.at)$('at').textContent='Последнее сохранение: '+new Date(g.j.at).toLocaleString('ru-RU');
  const sync=()=>{const off=!box.security.checked;$('secWarn').classList.toggle('hide',!off);$('save').disabled=off&&!$('ack').checked};
  box.security.onchange=()=>{if(box.security.checked)$('ack').checked=false;sync()};$('ack').onchange=sync;sync();
@@ -125,7 +134,7 @@ onAuthStateChanged(auth,async u=>{
  $('allOff').onclick=()=>{ITEMS.forEach(([k])=>{if(k!=='security')box[k].checked=false});sync()};
  $('save').onclick=async()=>{
   const prefs={};ITEMS.forEach(([k])=>prefs[k]=box[k].checked);
-  $('save').disabled=true;const r=await api('/account/prefs',{prefs,securityAck:!prefs.security&&$('ack').checked});
+  $('save').disabled=true;const r=await api('/account/prefs',{prefs,securityAck:!prefs.security&&$('ack').checked,secCh:{tg:secState.tg,dc:secState.dc}});
   if(r.ok){msg('Сохранено','ok');$('at').textContent='Последнее сохранение: '+new Date().toLocaleString('ru-RU')}else msg(r.j.message||'Не удалось сохранить','err');
   sync();
  };
