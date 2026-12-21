@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="https://kirill12633.github.io/Metro.New.Official/assets/mn.css" />
 <title>Апелляция — Метро New</title>
 <meta name="robots" content="noindex, nofollow" />
-<style>textarea{width:100%;min-height:140px;padding:12px 14px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);color:var(--t);font:500 .95rem 'Montserrat',sans-serif;outline:0;resize:vertical}
+<style>textarea{width:100%;min-height:120px;padding:12px 14px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);color:var(--t);font:500 .95rem 'Montserrat',sans-serif;outline:0;resize:vertical}
 .acc{gap:14px!important}.card2{box-shadow:none!important;border-radius:16px!important}</style>
 </head>
 <body>
@@ -36,17 +36,17 @@
 </nav></div></header>
 <div class="container backbar"><button type="button" class="back" data-fb="https://kirill12633.github.io/Metro.New.Official/ru/account/">← Назад</button><a class="back" href="https://kirill12633.github.io/Metro.New.Official/ru/account/"><i class="fas fa-gear"></i> В настройки</a></div>
 <script>document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(".back[data-fb]");if(b){e.preventDefault();if(history.length>1&&document.referrer&&document.referrer.indexOf(location.origin)===0)history.back();else location.href=b.getAttribute("data-fb")}});</script>
-<main><div class="container"><div class="acc" style="max-width:720px">
+<main><div class="container"><div class="acc" style="max-width:760px">
  <div class="load" id="load">Загрузка…</div>
  <div id="main" class="hide" style="display:grid;gap:14px">
-  <div class="hero3"><div class="bn" style="height:110px"></div><div class="hb"><div class="pav" style="border-radius:22px"><i class="fas fa-scale-balanced"></i></div><div><h1>Апелляция</h1><div class="sl">Обжалование блокировки аккаунта</div></div></div><p class="ds" id="info"></p></div>
-  <div class="card2 hide" id="okBox"><h2><i class="fas fa-circle-check"></i> Аккаунт не заблокирован</h2><p class="warn">Подавать апелляцию не нужно.</p><div class="acts"><a class="btn" href="https://kirill12633.github.io/Metro.New.Official/ru/account/">В настройки</a></div></div>
-  <div class="card2 hide" id="form"><h2><i class="fas fa-pen"></i> Расскажите, что произошло</h2>
-   <p class="warn" style="margin:0 0 10px">Опишите, почему вы считаете блокировку ошибочной. Апелляцию рассматривает администрация в течение 14 дней. Решение окончательное (п. 3.4 Соглашения). Не указывайте пароли и номера карт.</p>
-   <textarea id="msg" maxlength="1000" placeholder="От 20 символов"></textarea>
-   <div class="msg" id="m1" role="status"></div>
-   <div class="acts"><button class="btn" id="send" type="button"><i class="fas fa-paper-plane"></i> Отправить апелляцию</button></div></div>
-  <div class="card2 hide" id="state"><h2 id="stT"></h2><p class="warn" id="stP" style="margin:0"></p></div>
+  <div class="hero3"><div class="bn" style="height:110px"></div><div class="hb"><div class="pav" style="border-radius:22px"><i class="fas fa-scale-balanced"></i></div><div><h1>Апелляция</h1><div class="sl">Обжалование наказаний</div></div></div>
+   <p class="ds">Каждое наказание можно обжаловать. Бан и перманентный бан лучше обжаловать по почте, предупреждение можно прямо здесь. Рассмотрение занимает до 14 дней; решение по апелляции окончательное.</p></div>
+  <div class="card2"><h2><i class="fas fa-id-card"></i> Ваши данные для обращения</h2>
+   <div class="kv"><span>Ник</span><b id="aNick"></b></div><div class="kv"><span>UID</span><b id="aUid" style="font-size:.8rem;word-break:break-all"></b></div>
+   <div class="acts" style="margin-top:10px"><button class="btn sec" id="cpUid" type="button">Скопировать UID</button></div>
+   <p class="warn">Если не можете войти, напишите на <a class="link" href="mailto:metro.new.help@gmail.com">metro.new.help@gmail.com</a> и укажите ник, UID (если помните), что произошло и ссылки на доказательства.</p></div>
+  <div id="list" style="display:grid;gap:14px"></div>
+  <div class="card2 hide" id="none"><h2><i class="fas fa-circle-check"></i> Наказаний нет</h2><p class="warn" style="margin:0">Обжаловать нечего. <a class="link" href="https://kirill12633.github.io/Metro.New.Official/ru/account/">Вернуться в настройки</a></p></div>
  </div>
 </div></div></main>
 <footer><div class="container">
@@ -107,25 +107,43 @@ $('yr').textContent=new Date().getFullYear();
 const mk=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
 const phOk=u=>{try{const x=new URL(u);return x.protocol==='https:'&&!x.username&&!x.password&&u.length<=400}catch(e){return false}};
 
+const EMAIL='metro.new.help@gmail.com';
+const TYPE={ban:'Бан',permban:'Перманентный бан',warn:'Предупреждение'};
 onAuthStateChanged(auth,async u=>{
  if(!u||!okV(u)){location.replace(AUTH_PAGE+'?next='+encodeURIComponent(location.href));return}
  const api=async(p,b)=>{const t=await u.getIdToken(),r=await fetch(WORKER+p,{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(b||{})});return{ok:r.ok,status:r.status,j:await r.json().catch(()=>({}))}};
- const m1=(t,k)=>{const m=$('m1');m.className='msg'+(t?' '+k:'');m.textContent=t||''};
- function paint(s){
-  $('okBox').classList.toggle('hide',!!s.banned);
-  $('info').textContent=s.banned?('Блокировка '+(s.until?'до '+new Date(s.until).toLocaleString('ru-RU'):'бессрочная')+(s.reason?'. Причина: '+s.reason:'')):'';$('info').classList.toggle('hide',!s.banned);
-  const show=(t,p)=>{$('state').classList.remove('hide');$('stT').textContent=t;$('stP').textContent=p;$('form').classList.add('hide')};
-  $('state').classList.add('hide');$('form').classList.toggle('hide',!s.banned);
-  if(!s.banned)return;
-  if(s.status==='pending')show('Апелляция отправлена','Мы рассмотрим её в течение 14 дней. Ответ придёт в этом разделе.');
-  else if(s.status==='rejected'){show('Апелляция отклонена',(s.decision?s.decision+' ':'')+'Повторную апелляцию можно подать через 30 дней.');if(s.at&&Date.now()-new Date(s.at)>30*864e5)$('form').classList.remove('hide')}
-  else if(s.status==='approved')show('Апелляция одобрена',(s.decision?s.decision+' ':'')+'Блокировка скоро будет снята. Если этого не произошло, напишите в поддержку.');
- }
  const g=await api('/appeal/status');
  if(g.j.error==='no_profile'){location.replace(AUTH_PAGE+'?next='+encodeURIComponent(location.href));return}
  if(!g.ok){$('load').textContent='Сервер ответил не так, как нужно (код '+g.status+')';return}
- $('load').classList.add('hide');$('main').classList.remove('hide');paint(g.j);
- $('send').onclick=async()=>{const t=$('msg').value.trim();if(t.length<20)return m1('Опишите ситуацию подробнее (от 20 символов)','err');$('send').disabled=true;const r=await api('/appeal/create',{message:t});$('send').disabled=false;if(r.ok){const s=await api('/appeal/status');paint(s.j)}else m1(r.j.message||'Не удалось отправить','err')};
+ $('load').classList.add('hide');$('main').classList.remove('hide');
+ const D=g.j;$('aNick').textContent=D.nickname;$('aUid').textContent=D.uid;
+ $('cpUid').onclick=async()=>{try{await navigator.clipboard.writeText(D.uid);$('cpUid').textContent='Скопировано'}catch(e){$('cpUid').textContent=D.uid}};
+ async function draw(){
+  const s=(await api('/appeal/status')).j,box=$('list');box.textContent='';$('none').classList.toggle('hide',s.items.length>0);
+  s.items.forEach(it=>{
+   const card=mk('div','card2'),h=mk('h2'),i=mk('i','fas '+(it.type==='warn'?'fa-triangle-exclamation':'fa-ban'));h.append(i,TYPE[it.type]+(it.type==='ban'&&it.until?' до '+new Date(it.until).toLocaleString('ru-RU'):''));
+   card.appendChild(h);card.appendChild(mk('p','warn','Причина: '+(it.reason||'не указана')+(it.at?' · выдано '+new Date(it.at).toLocaleDateString('ru-RU'):'')));
+   const rejectedFresh=it.status==='rejected'&&it.appealAt&&Date.now()-new Date(it.appealAt)<30*864e5;
+   if(it.status==='pending'){card.appendChild(mk('div','msg info','Апелляция отправлена, мы рассмотрим её в течение 14 дней.'))}
+   else if(it.status==='approved'){card.appendChild(mk('div','msg ok','Апелляция одобрена.'+(it.decision?' '+it.decision:'')+' Если наказание не снято, напишите на '+EMAIL+'.'))}
+   else{
+    if(it.status==='rejected')card.appendChild(mk('div','msg err','Апелляция отклонена.'+(it.decision?' '+it.decision:'')+(rejectedFresh?' Повторить можно через 30 дней после отказа.':'')));
+    if(!rejectedFresh){
+     const rec=mk('p','warn',it.type==='warn'?'Предупреждение можно обжаловать здесь, на сайте.':'Бан и перманентный бан рекомендуем обжаловать по почте: так вы сможете приложить любые материалы.');
+     const det=mk('details'),sm=mk('summary','Обжаловать');sm.style.cssText='cursor:pointer;font-weight:800;margin:6px 0';
+     const ta=mk('textarea');ta.maxLength=1000;ta.placeholder='Что произошло и почему наказание ошибочно (от 20 символов)';
+     const ev=document.createElement('input');ev.placeholder='Ссылка на доказательства (необязательно, https://…)';ev.maxLength=300;ev.style.cssText='width:100%;margin-top:8px;padding:12px 14px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);color:var(--t);font:500 .95rem Montserrat,sans-serif';
+     const msg=mk('div','msg'),acts=mk('div','acts');acts.style.marginTop='10px';
+     const web=mk('button','btn','Отправить на сайте'),mail=mk('button','btn sec','Написать на почту');web.type='button';mail.type='button';
+     web.onclick=async()=>{web.disabled=true;const r=await api('/appeal/create',{ref:it.ref,comment:ta.value.trim(),evidence:ev.value.trim()});web.disabled=false;if(r.ok)draw();else{msg.className='msg err';msg.textContent=r.j.message||'Не удалось отправить'}};
+     mail.onclick=()=>{const body=['Ник: '+D.nickname,'UID: '+D.uid,'Наказание: '+TYPE[it.type]+(it.until?' до '+new Date(it.until).toLocaleString('ru-RU'):''),'Причина: '+(it.reason||'не указана'),'','Комментарий:',ta.value.trim()||'(опишите ситуацию)','','Доказательства: '+(ev.value.trim()||'нет')].join('\n');location.href='mailto:'+EMAIL+'?subject='+encodeURIComponent('Апелляция: '+D.nickname+' ('+D.uid+')')+'&body='+encodeURIComponent(body)};
+     acts.append(web,mail);det.append(sm,ta,ev,msg,acts);card.append(rec,det);
+    }
+   }
+   box.appendChild(card);
+  });
+ }
+ await draw();
 });
 
 </script>
