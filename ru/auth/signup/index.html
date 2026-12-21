@@ -410,7 +410,7 @@ async function afterAuth(user,method,extra={}){
   else if(j.error==='captcha'){if(extra.finish){}else if(extra.nickname)await deleteUser(user).catch(()=>{});else await signOut(auth).catch(()=>{});throw new UE(j.message||'Пройдите проверку «Я не робот»')}
   else if(j.error==='consent_required'&&!extra.finish&&!extra.nickname){pendingFinish={user,method};throw new NeedFinish()}
   else if(j.error==='ip_limit'||j.error==='consent_required'){if(extra.finish){}else if(extra.nickname)await deleteUser(user).catch(()=>{});else await signOut(auth).catch(()=>{});throw new UE(j.message)}
-  else if(j.error==='banned'){await signOut(auth).catch(()=>{});throw new UE('Аккаунт заблокирован '+(j.until?'до '+new Date(j.until).toLocaleString('ru-RU'):'навсегда')+(j.reason?'. Причина: '+j.reason:''))}
+  else if(j.error==='banned'){setTimeout(()=>{location.href='https://kirill12633.github.io/Metro.New.Official/ru/account/appeal/'},2500);throw new UE('Аккаунт заблокирован '+(j.until?'до '+new Date(j.until).toLocaleString('ru-RU'):'навсегда')+(j.reason?'. Причина: '+j.reason:'')+'. Сейчас откроется страница апелляции.')}
   else if(j.error==='bad_email'||j.error==='bad_nickname'){await signOut(auth).catch(()=>{});throw new UE(j.message||'Эта почта не подходит')}
   else console.warn('session',j);
  }catch(e){if(e instanceof UE||e instanceof NeedFinish)throw e;console.warn('session',e)}
