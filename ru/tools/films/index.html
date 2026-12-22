@@ -40,11 +40,28 @@ footer{border-top:1px solid var(--border);padding:24px 0;color:var(--soft);font-
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><div class="dialog"><button class="close" id="closeModal" aria-label="Закрыть"><i class="fa-solid fa-xmark"></i></button><div id="detailContent"></div></div></div>
 <script>
 /* Данные подключим из присланного JSON. Поля: id,title,type,year,genres,poster,description,director,cast,country,duration,ageRating,license,watchUrl. */
-const FILMS = [];
+const FILMS = [{
+ id:'the-first-lad-1959',
+ title:'The First Lad',
+ type:'movie',
+ year:1959,
+ genres:['Музыкальная комедия','Драма'],
+ poster:'https://archive.org/services/img/the-first-lad-1959',
+ description:'Ранняя музыкальная агитационная комедия Сергея Параджанова, созданная под руководством Александра Довженко. Действие разворачивается среди колхозных полей Украины: песни, танцы и праздничные сцены становятся фоном для романтического соперничества нескольких героев.',
+ director:'Сергей Параджанов',
+ cast:'Не указано в метаданных',
+ country:'СССР (Украинская ССР)',
+ duration:'Не указана',
+ ageRating:'Не указано',
+ license:'Права на фильм не подтверждены данными этой страницы. Перед показом необходимо отдельно проверить правообладателя и условия распространения.',
+ language:'Русский',
+ archiveUrl:'https://archive.org/details/the-first-lad-1959',
+ extraInfo:'Источник метаданных: Internet Archive. Идентификатор: the-first-lad-1959. В описании архива указан 1959 год; в названиях файлов встречается обозначение 1958 года.'
+}];
 const $ = s => document.querySelector(s);
 const catalog = $('#catalog'), modal = $('#modal');
 let activeFilter = 'all', selected = null, activeDetailTab = 'info';
-const safe = v => String(v ?? 'Не указано');
+const safe = v => String(v ?? 'Не указано').replace(/[&<>\"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));
 const historyKey = 'metroFilmsHistory';
 function history(){try{return JSON.parse(localStorage.getItem(historyKey)||'[]')}catch{return[]}}
 function addHistory(f){const h=history().filter(x=>x.id!==f.id);h.unshift({id:f.id,title:f.title,at:new Date().toISOString()});localStorage.setItem(historyKey,JSON.stringify(h.slice(0,30)))}
@@ -61,8 +78,8 @@ function renderDetail(){
 }
 function detailTabHtml(f,tab){
  if(tab==='license')return '<h3>Права и лицензия</h3><div class="watch-note">'+safe(f.license||'Информация о правообладателе и лицензии пока не предоставлена. Данные будут добавлены из каталожного JSON.')+'</div>';
- if(tab==='watch')return '<h3>Просмотр</h3><div class="watch-note">'+(f.watchUrl?'<a class="btn primary" href="'+f.watchUrl+'" target="_blank" rel="noopener">Открыть страницу просмотра <i class="fa-solid fa-arrow-up-right-from-square"></i></a>':'Ссылка на легальный просмотр пока не добавлена.')+'</div>';
- return '<h3>О материале</h3><p>'+safe(f.description||'Описание пока не добавлено.')+'</p><p><b>Дополнительно:</b> '+safe(f.extraInfo||'Дополнительная информация появится позже.')+'</p>';
+ if(tab==='watch')return '<h3>Просмотр</h3><div class="watch-note">'+(f.archiveUrl?'<a class="btn primary" href="'+safe(f.archiveUrl)+'" target="_blank" rel="noopener noreferrer">Открыть страницу в Internet Archive <i class="fa-solid fa-arrow-up-right-from-square"></i></a><p>Каталог Metro New не воспроизводит и не раздаёт файл. Условия просмотра и права проверяйте на странице источника.</p>':'Ссылка на источник пока не добавлена.')+'</div>';
+ return '<h3>О материале</h3><p>'+safe(f.description||'Описание пока не добавлено.')+'</p><p><b>Язык:</b> '+safe(f.language)+'</p><p><b>Дополнительно:</b> '+safe(f.extraInfo||'Дополнительная информация появится позже.')+'</p><p><a href="'+safe(f.archiveUrl||'https://archive.org')+'" target="_blank" rel="noopener noreferrer">Источник: Internet Archive</a></p>';
 }
 catalog.addEventListener('click',e=>{const card=e.target.closest('.film');if(card)showFilm(card.dataset.id)});
 $('#search').addEventListener('input',render);
