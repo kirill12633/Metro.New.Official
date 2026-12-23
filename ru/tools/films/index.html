@@ -83,11 +83,59 @@ body{background:var(--bg);background-image:none}.hero{background:var(--panel);ba
 .chat-result-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:8px}.chat-result{min-width:0;background:var(--panel);border:1px solid var(--border);border-radius:9px;overflow:hidden}.chat-result img{display:block;width:100%;height:130px;object-fit:cover;background:var(--panel2)}.chat-result div{padding:8px}.chat-result strong{display:block;font-size:.75rem}.chat-result small{color:var(--muted);font-size:.68rem}
 [data-theme-oled]{--bg:#000;--panel:#0d0f12;--panel2:#171a1f}
 @media(max-width:620px){.workspace{padding:11px}.workspace-row{align-items:flex-start;flex-direction:column}.chat-result-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Film assistant 1.0 */
+.film-assistant{display:grid;grid-template-columns:1.05fr .95fr;gap:24px;align-items:center;margin:24px 0 30px;padding:clamp(20px,3vw,34px);border:1px solid var(--border);border-radius:14px;background:var(--panel)}
+.assistant-copy{padding:4px 2px}.assistant-kicker{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:.7rem;font-weight:800;letter-spacing:1.15px}.assistant-kicker i{font-size:1rem}
+.assistant-copy h2{font-size:clamp(1.7rem,3.3vw,2.65rem);letter-spacing:-.05em;line-height:1.08;margin:14px 0 10px}.assistant-copy p{max-width:430px;color:var(--muted);font-size:.9rem;margin:0}
+.assistant-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:20px}
+.assistant-card{border:1px solid var(--border);border-radius:12px;padding:17px;background:var(--bg);min-width:0}
+.assistant-card-head{display:flex;align-items:center;gap:11px;padding-bottom:13px;border-bottom:1px solid var(--border)}
+.assistant-icon{width:39px;height:39px;display:grid;place-items:center;border:1px solid var(--border);border-radius:10px;font-size:1rem}
+.assistant-card-head strong{display:block;font-size:.82rem}.assistant-card-head small{display:block;color:var(--muted);font-size:.66rem;margin-top:2px}
+.assistant-dot{display:inline-block;width:6px;height:6px;background:var(--muted);border-radius:50%;margin-right:5px}
+.assistant-version{margin-left:auto;border:1px solid var(--border);border-radius:6px;padding:4px 7px;font-size:.65rem;color:var(--muted)}
+.assistant-greeting{font-size:.84rem;margin:14px 0;color:var(--text)}
+.assistant-choices{display:flex;gap:7px;flex-wrap:wrap}
+.assistant-choice{border:1px solid var(--border);border-radius:7px;background:var(--panel);color:var(--text);padding:8px 10px;font-size:.72rem;cursor:pointer;transition:border-color .2s,background .2s}
+.assistant-choice:hover,.assistant-choice.active{border-color:var(--blue);background:var(--panel2)}
+.assistant-result{font-size:.75rem;color:var(--muted);margin-top:12px;padding:11px;background:var(--panel);border-radius:8px;min-height:43px}
+.assistant-result strong{color:var(--text)}.assistant-result button{margin:8px 7px 0 0}
+@media(max-width:760px){.film-assistant{grid-template-columns:1fr;gap:17px}.assistant-copy h2{font-size:1.9rem}}
+
 </style></head>
 <body>
 <header><nav class="wrap"><a class="brand" href="../../">METRO <span>NEW</span> · CINEMA</a><div class="nav-actions"><a class="btn" href="../"><i class="fa-solid fa-arrow-left"></i> Инструменты</a><button class="btn" id="themeBtn" aria-label="Сменить тему"><i class="fa-solid fa-circle-half-stroke"></i></button></div></nav></header>
 <main class="wrap">
 <section class="hero"><div class="hero-content"><span class="hero-label">METRO NEW / CINEMA</span><div class="eyebrow" style="margin-top:15px">Кино. Без лишнего.</div><h1>Находи своё кино.</h1><p>Классика, редкие фильмы и личная коллекция — в одном спокойном и удобном каталоге.</p><div class="hero-actions"><button class="btn primary" id="heroPopular">Открыть каталог</button><button class="btn ghost" id="randomBtn">Случайный фильм</button></div></div></section>
+
+<section class="film-assistant" aria-labelledby="assistantTitle">
+  <div class="assistant-copy">
+    <div class="assistant-kicker"><i class="fa-solid fa-wand-magic-sparkles"></i> ВАШ КИНО-ПОМОЩНИК · 1.0</div>
+    <h2 id="assistantTitle">Не знаете, что посмотреть?</h2>
+    <p>Расскажите, какое у вас настроение — помощник подберёт фильм из каталога Metro New.</p>
+    <div class="assistant-actions">
+      <button class="btn primary" id="assistantStart"><i class="fa-solid fa-robot"></i> Подобрать фильм</button>
+      <button class="btn ghost" id="assistantSurprise">Удиви меня</button>
+    </div>
+  </div>
+  <div class="assistant-card">
+    <div class="assistant-card-head">
+      <span class="assistant-icon"><i class="fa-solid fa-robot"></i></span>
+      <span><strong>Помощник фильмов</strong><small><span class="assistant-dot"></span> Версия 1.0 · работает в каталоге</small></span>
+      <span class="assistant-version">1.0</span>
+    </div>
+    <p class="assistant-greeting">Привет! Я помогу найти кино для твоего вечера.</p>
+    <div class="assistant-choices" id="assistantChoices">
+      <button class="assistant-choice" data-mood="Комедия">Хочу посмеяться</button>
+      <button class="assistant-choice" data-mood="Драма">Что-нибудь серьёзное</button>
+      <button class="assistant-choice" data-mood="Немое кино">Хочу классику</button>
+      <button class="assistant-choice" data-mood="all">Любой хороший фильм</button>
+    </div>
+    <div class="assistant-result" id="assistantResult" aria-live="polite">Выбери настроение — и я покажу подходящий фильм.</div>
+  </div>
+</section>
+
 <div class="toolbar"><label class="search"><i class="fa-solid fa-magnifying-glass"></i><input id="search" type="search" placeholder="Название, режиссёр, актёр, страна, жанр…" autocomplete="off"></label><button class="btn" id="favoritesBtn"><i class="fa-solid fa-heart"></i> Коллекция <span id="favCount">0</span></button><button class="btn" id="watchLaterBtn"><i class="fa-regular fa-bookmark"></i> Позже</button></div>
 <section class="advanced" aria-label="Расширенные фильтры">
  <div class="field"><label for="countryFilter">Страна</label><select id="countryFilter"><option value="">Все страны</option></select></div>
@@ -152,5 +200,19 @@ let archiveFilter='all', activeMood='';
 function filmState(id){return read('metroFilmStates',{})[id]||{}}
 function saveFilmState(id,patch){const all=read('metroFilmStates',{});all[id]={...(all[id]||{}),...patch};localStorage.setItem('metroFilmStates',JSON.stringify(all));}
 function setTheme(t){const theme=t==='light'?'light':'dark';document.documentElement.dataset.theme=theme;document.documentElement.removeAttribute('data-theme-oled');localStorage.setItem('metroFilmsTheme',theme)}
+
+function assistantRecommend(mood){
+  const pool = mood==='all' ? FILMS : FILMS.filter(f=>(f.genres||[]).some(g=>g.toLocaleLowerCase('ru').includes(mood.toLocaleLowerCase('ru'))));
+  const result=$('#assistantResult');
+  document.querySelectorAll('.assistant-choice').forEach(b=>b.classList.toggle('active',b.dataset.mood===mood));
+  if(!pool.length){result.textContent='Пока в каталоге нет фильма под этот запрос. Попробуй другой вариант или загляни в каталог — подборка будет расширяться.';return}
+  const f=pool[Math.floor(Math.random()*pool.length)];
+  result.innerHTML='<strong>Мой вариант: '+escapeHTML(f.title)+'</strong><br>'+escapeHTML(f.year)+' · '+escapeHTML((f.genres||[]).join(', '))+'<br><button class="btn primary" type="button" id="assistantOpenResult">Открыть фильм</button>';
+  $('#assistantOpenResult').onclick=()=>showFilm(f.id);
+}
+$('#assistantChoices').addEventListener('click',e=>{const b=e.target.closest('[data-mood]');if(b)assistantRecommend(b.dataset.mood)});
+$('#assistantStart').onclick=()=>assistantRecommend('all');
+$('#assistantSurprise').onclick=()=>assistantRecommend('all');
+
 const savedTheme=localStorage.getItem('metroFilmsTheme')==='light'?'light':'dark';setTheme(savedTheme);fetch('./data/films.json').then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(data=>{FILMS=data.map(f=>({...f,genres:f.genre,director:f.director||'Не указан',cast:'Не указано',views:null,addedDate:'2026-12-23',archiveUrl:f.sourceUrl,extraInfo:f.license.notes}));fillFilters();renderAll()}).catch(err=>{console.error('Не удалось загрузить каталог фильмов:',err);catalog.innerHTML=empty('Каталог временно недоступен')});
 </script></body></html>
