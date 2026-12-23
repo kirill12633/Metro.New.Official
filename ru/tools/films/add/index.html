@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Добавить фильм — Metro New</title>
+<meta name="description" content="Форма добавления фильма в каталог Metro New.">
+<link rel="icon" href="https://kirill12633.github.io/Metro.New.Official/ru/images/metro-icon.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+:root{color-scheme:dark;--bg:#111214;--panel:#191b1f;--panel2:#23262b;--text:#f5f5f5;--muted:#b9bbc0;--soft:#8b8e95;--accent:#d4d7dc;--border:#34373d}
+[data-theme=light]{color-scheme:light;--bg:#fff;--panel:#fff;--panel2:#f4f4f4;--text:#171717;--muted:#555;--soft:#777;--accent:#444;--border:#e3e3e3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 Inter,system-ui,sans-serif}a{color:inherit;text-decoration:none}button,input,textarea,select{font:inherit}.wrap{width:min(980px,92%);margin:auto}header{border-bottom:1px solid var(--border)}nav{min-height:66px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-weight:850;letter-spacing:1px}.brand span{color:var(--accent)}.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;border:1px solid var(--border);border-radius:9px;background:var(--panel);color:var(--text);cursor:pointer;font-weight:650}.btn.primary{background:var(--accent);color:var(--bg);border-color:var(--accent)}main{padding:34px 0 70px}.intro{margin-bottom:24px}.eyebrow{font-size:.72rem;letter-spacing:1.5px;text-transform:uppercase;color:var(--soft);font-weight:800}.intro h1{font-size:clamp(2rem,5vw,3.3rem);line-height:1.08;letter-spacing:-.05em;margin:8px 0}.intro p{color:var(--muted);max-width:680px;margin:0}.progress{height:5px;background:var(--panel2);border-radius:10px;overflow:hidden;margin:22px 0}.progress span{display:block;width:0;height:100%;background:var(--accent);transition:width .2s}.section{border:1px solid var(--border);border-radius:13px;background:var(--panel);padding:20px;margin:15px 0}.section-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}.section-num{width:32px;height:32px;display:grid;place-items:center;border:1px solid var(--border);border-radius:8px;color:var(--muted);font-weight:800}.section h2{font-size:1.05rem;margin:0}.section-head p{font-size:.75rem;color:var(--soft);margin:2px 0 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.field.full{grid-column:1/-1}.field label{display:block;font-size:.75rem;color:var(--muted);font-weight:700;margin:0 0 6px}.field input,.field textarea,.field select{width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);color:var(--text);outline:none}.field textarea{min-height:95px;resize:vertical}.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--accent)}.hint{display:block;color:var(--soft);font-size:.68rem;margin-top:5px}.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.check{display:flex;align-items:flex-start;gap:9px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);font-size:.8rem}.check input{margin-top:4px;accent-color:var(--accent)}.more{margin-top:10px}.hidden{display:none!important}.row-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.notice{padding:12px 14px;background:var(--panel2);border-radius:8px;color:var(--muted);font-size:.78rem;margin-top:13px}.output{width:100%;min-height:220px;font:12px/1.5 ui-monospace,monospace}.status{font-size:.8rem;color:var(--muted);min-height:24px}.required{color:var(--soft)}footer{border-top:1px solid var(--border);padding:22px 0;color:var(--soft);font-size:.75rem}@media(max-width:620px){.grid,.checks{grid-template-columns:1fr}.section{padding:15px}.field.full{grid-column:auto}.intro h1{font-size:2.2rem}nav .btn{font-size:.75rem;padding:8px 10px}}
+</style>
+</head>
+<body>
+<header><nav class="wrap"><a class="brand" href="../../">METRO <span>NEW</span> · FILMS</a><div style="display:flex;gap:8px"><a class="btn" href="../"><i class="fa-solid fa-arrow-left"></i> К каталогу</a><button class="btn" id="themeBtn" type="button" aria-label="Сменить тему"><i class="fa-solid fa-sun"></i></button></div></nav></header>
+<main class="wrap">
+<div class="intro"><div class="eyebrow">Metro New · база фильмов</div><h1>Добавить фильм</h1><p>Заполни карточку фильма. Обязательны название, описание и дата/год выхода. Остальные сведения можно добавить позже. В конце страница соберёт готовый JSON.</p></div>
+<div class="progress"><span id="progressBar"></span></div>
+<form id="filmForm">
+<section class="section"><div class="section-head"><div class="section-num">01</div><div><h2>Основная информация</h2><p>Название, описание и дата выхода</p></div></div><div class="grid">
+<div class="field"><label for="title">Название фильма *</label><input id="title" name="title" required placeholder="Например, Пароход Вилли"></div>
+<div class="field"><label for="originalTitle">Оригинальное название</label><input id="originalTitle" name="originalTitle" placeholder="Original title"></div>
+<div class="field full"><label for="description">Краткое описание *</label><textarea id="description" name="description" required placeholder="Кратко расскажи, о чём фильм..."></textarea></div>
+<div class="field"><label for="releaseDate">Дата выхода *</label><input id="releaseDate" name="releaseDate" type="date" required></div>
+<div class="field"><label for="year">Год выпуска</label><input id="year" name="year" type="number" min="1888" max="2100" placeholder="1928"></div>
+<div class="field"><label for="country">Страна / страны</label><input id="country" name="country" placeholder="США"></div>
+<div class="field"><label for="language">Язык</label><input id="language" name="language" placeholder="Русский, английский..."></div>
+<div class="field"><label for="duration">Продолжительность</label><input id="duration" name="duration" placeholder="1 ч 35 мин"></div>
+<div class="field"><label for="type">Тип</label><select id="type" name="type"><option value="movie">Фильм</option><option value="short">Короткометражка</option><option value="animation">Мультфильм</option><option value="documentary">Документальный</option><option value="series">Сериал</option></select></div>
+<div class="field"><label for="genres">Жанры</label><input id="genres" name="genres" placeholder="Комедия, драма, приключения"><small class="hint">Перечисляй через запятую.</small></div>
+<div class="field"><label for="ageRating">Возрастной рейтинг</label><select id="ageRating" name="ageRating"><option value="">Не указан</option><option>0+</option><option>6+</option><option>12+</option><option>16+</option><option>18+</option><option>G</option><option>PG</option><option>PG-13</option><option>R</option><option>NC-17</option></select></div>
+<div class="field full"><label for="fullSynopsis">Полный сюжет / синопсис</label><textarea id="fullSynopsis" name="fullSynopsis" placeholder="Более подробное описание, можно со спойлерами — отметь это в тексте..."></textarea></div>
+<div class="field full"><label for="keywords">Ключевые слова / теги</label><input id="keywords" name="keywords" placeholder="немое кино, классика, приключения"></div>
+</div></section>
+<section class="section"><div class="section-head"><div class="section-num">02</div><div><h2>Создатели и участники</h2><p>Режиссёр, актёры, сценаристы и команда</p></div></div><div class="grid">
+<div class="field"><label for="director">Режиссёр</label><input id="director" name="director" placeholder="Имя режиссёра"></div>
+<div class="field"><label for="producers">Продюсеры</label><input id="producers" name="producers" placeholder="Через запятую"></div>
+<div class="field"><label for="writers">Сценаристы</label><input id="writers" name="writers" placeholder="Через запятую"></div>
+<div class="field"><label for="actors">Актёры / озвучка</label><textarea id="actors" name="actors" placeholder="Имя Фамилия — роль, по одному на строку"></textarea></div>
+<div class="field"><label for="cinematography">Оператор</label><input id="cinematography" name="cinematography"></div>
+<div class="field"><label for="composer">Композитор</label><input id="composer" name="composer"></div>
+<div class="field"><label for="editor">Монтажёр</label><input id="editor" name="editor"></div>
+<div class="field"><label for="studio">Киностудия</label><input id="studio" name="studio"></div>
+<div class="field"><label for="awards">Награды</label><textarea id="awards" name="awards" placeholder="Фестиваль, год, награда"></textarea></div>
+<div class="field"><label for="productionNotes">Дополнительные сведения</label><textarea id="productionNotes" name="productionNotes" placeholder="История создания, интересные факты..."></textarea></div>
+</div></section>
+<section class="section"><div class="section-head"><div class="section-num">03</div><div><h2>Лицензия и права</h2><p>Выбери только то, что подтверждается источником</p></div></div>
+<div class="field full"><label>Статус прав на фильм</label><div class="checks" id="licenseOptions">
+<label class="check"><input type="radio" name="licenseStatus" value="public_domain_eu"> Общественное достояние (ЕС подтверждено)</label>
+<label class="check"><input type="radio" name="licenseStatus" value="creative_commons"> Creative Commons</label>
+<label class="check"><input type="radio" name="licenseStatus" value="licensed"> Есть лицензия / разрешение</label>
+<label class="check"><input type="radio" name="licenseStatus" value="free_to_watch"> Бесплатно доступен для просмотра</label>
+<label class="check"><input type="radio" name="licenseStatus" value="unknown" checked> Не подтверждено / неизвестно</label>
+<label class="check"><input type="radio" name="licenseStatus" value="all_rights_reserved"> Все права защищены</label>
+<label class="check"><input type="radio" name="licenseStatus" value="cc0"> CC0 — отказ от авторских прав</label>
+<label class="check"><input type="radio" name="licenseStatus" value="cc_by"> CC BY — указание авторства</label>
+<label class="check"><input type="radio" name="licenseStatus" value="cc_by_sa"> CC BY-SA — указание авторства / распространение на тех же условиях</label>
+<label class="check"><input type="radio" name="licenseStatus" value="cc_by_nc"> CC BY-NC — некоммерческое использование</label>
+<div id="moreLicenses" class="checks hidden" style="grid-column:1/-1">
+<label class="check"><input type="radio" name="licenseStatus" value="cc_by_nd"> CC BY-ND — без производных работ</label>
+<label class="check"><input type="radio" name="licenseStatus" value="cc_by_nc_sa"> CC BY-NC-SA</label>
+<label class="check"><input type="radio" name="licenseStatus" value="cc_by_nc_nd"> CC BY-NC-ND</label>
+<label class="check"><input type="radio" name="licenseStatus" value="public_domain_us"> Public domain (только США)</label>
+<label class="check"><input type="radio" name="licenseStatus" value="permission_pending"> Разрешение запрошено</label>
+<label class="check"><input type="radio" name="licenseStatus" value="custom"> Другая лицензия / свой вариант</label>
+</div></div><div class="row-actions"><button class="btn" type="button" id="showLicenses">Показать ещё лицензии</button></div>
+<div class="grid" style="margin-top:14px"><div class="field"><label for="licenseName">Название лицензии / свой вариант</label><input id="licenseName" name="licenseName" placeholder="Например, CC BY 4.0"></div><div class="field"><label for="licenseTerritory">Территория действия</label><input id="licenseTerritory" name="licenseTerritory" placeholder="Латвия, ЕС, весь мир..."></div><div class="field full"><label for="licenseEvidence">Ссылка на подтверждение лицензии</label><input id="licenseEvidence" name="licenseEvidence" type="url" placeholder="https://..."></div><div class="field full"><label for="licenseNotes">Примечание о правах</label><textarea id="licenseNotes" name="licenseNotes" placeholder="Что именно разрешено: просмотр, показ, встраивание, распространение?"></textarea></div></div>
+<div class="notice"><strong>Важно:</strong> бесплатный просмотр не означает право повторно загружать или показывать фильм. Public Domain в США не автоматически означает общественное достояние в Латвии или ЕС. Если нет точного подтверждения, оставляй «Не подтверждено».</div>
+</section>
+<section class="section"><div class="section-head"><div class="section-num">04</div><div><h2>Видео, фото и источники</h2><p>Ссылки, по которым можно проверить материалы</p></div></div><div class="grid">
+<div class="field full"><label for="watchUrl">Ссылка на просмотр фильма</label><input id="watchUrl" name="watchUrl" type="url" placeholder="https://..."></div>
+<div class="field"><label for="trailerUrl">Трейлер</label><input id="trailerUrl" name="trailerUrl" type="url" placeholder="https://..."></div>
+<div class="field"><label for="videoSource">Источник видео / страница файла</label><input id="videoSource" name="videoSource" type="url" placeholder="https://commons.wikimedia.org/..."></div>
+<div class="field"><label for="posterUrl">Постер / обложка</label><input id="posterUrl" name="posterUrl" type="url" placeholder="Прямая ссылка на изображение"></div>
+<div class="field"><label for="stillUrl">Кадр из фильма</label><input id="stillUrl" name="stillUrl" type="url" placeholder="https://..."></div>
+<div class="field"><label for="sourceName">Название источника</label><input id="sourceName" name="sourceName" placeholder="Wikimedia Commons, официальный канал..."></div>
+<div class="field"><label for="sourceUrl">Основная ссылка-источник</label><input id="sourceUrl" name="sourceUrl" type="url" placeholder="https://..."></div>
+<div class="field"><label for="subtitles">Субтитры / языки</label><input id="subtitles" name="subtitles" placeholder="Русский, английский..."></div>
+<div class="field"><label for="mediaLicense">Лицензия постера / фото / видео</label><input id="mediaLicense" name="mediaLicense" placeholder="Отдельно укажи, если отличается от фильма"></div>
+</div></section>
+<section class="section"><div class="section-head"><div class="section-num">05</div><div><h2>Дополнительно</h2><p>Метаданные для каталога Metro New</p></div></div><div class="grid">
+<div class="field"><label for="imdb">IMDb ID / ссылка</label><input id="imdb" name="imdb" placeholder="tt... или URL"></div>
+<div class="field"><label for="tmdb">TMDB ID / ссылка</label><input id="tmdb" name="tmdb" placeholder="ID или URL"></div>
+<div class="field"><label for="addedBy">Кто добавил</label><input id="addedBy" name="addedBy" placeholder="Имя / редактор"></div>
+<div class="field"><label for="internalNotes">Внутренние заметки редактора</label><input id="internalNotes" name="internalNotes" placeholder="Необязательно"></div>
+</div></section>
+<section class="section"><div class="section-head"><div class="section-num">06</div><div><h2>Готовый JSON</h2><p>Проверь данные, скачай файл и подготовь письмо</p></div></div>
+<div class="field"><label for="jsonOutput">Предпросмотр JSON</label><textarea id="jsonOutput" class="output" readonly placeholder="JSON появится после заполнения обязательных полей и нажатия «Собрать JSON»"></textarea></div>
+<div class="row-actions"><button class="btn primary" type="button" id="buildJson"><i class="fa-solid fa-code"></i> Собрать JSON</button><button class="btn" type="button" id="downloadJson"><i class="fa-solid fa-download"></i> Скачать JSON</button><button class="btn" type="button" id="copyJson"><i class="fa-regular fa-copy"></i> Копировать</button><a class="btn" id="emailJson" href="mailto:metro.new.help@gmail.com?subject=Metro%20New%20%E2%80%94%20%D0%BD%D0%BE%D0%B2%D1%8B%D0%B9%20%D1%84%D0%B8%D0%BB%D1%8C%D0%BC"><i class="fa-regular fa-envelope"></i> Подготовить письмо</a></div>
+<p class="notice">Кнопка письма откроет почтовое приложение с адресом Metro New. Вложи туда скачанный JSON вручную. Страница не отправляет письмо сама и не добавляет фильм в каталог автоматически — JSON нужно проверить и передать редактору.</p><div class="status" id="status" aria-live="polite"></div>
+</section>
+</form>
+</main>
+<footer><div class="wrap">METRO NEW · CINEMA · Форма добавления фильма</div></footer>
+<script>
+const form=document.getElementById('filmForm');
+const $=id=>document.getElementById(id);
+const value=name=>{const el=form.elements[name];return el?String(el.value||'').trim():''};
+const split=name=>value(name).split(/[,\n]/).map(x=>x.trim()).filter(Boolean);
+let currentJson='';
+function makeData(){
+ const title=value('title'),description=value('description'),date=value('releaseDate');
+ if(!title||!description||!date){form.reportValidity();$('status').textContent='Заполни название, описание и дату выхода.';return null;}
+ const year=Number(value('year')||date.slice(0,4));
+ const actors=value('actors').split('\n').map(x=>x.trim()).filter(Boolean);
+ const licenseStatus=form.elements.licenseStatus.value||'unknown';
+ return {
+  id:'pending-'+Date.now(),
+  title,originalTitle:value('originalTitle')||title,year,releaseDate:date,country:value('country'),
+  genre:split('genres'),description,fullSynopsis:value('fullSynopsis'),keywords:split('keywords'),
+  director:value('director'),producers:split('producers'),writers:split('writers'),actors,
+  cinematography:value('cinematography'),composer:value('composer'),editor:value('editor'),studio:value('studio'),
+  awards:value('awards').split('\n').map(x=>x.trim()).filter(Boolean),productionNotes:value('productionNotes'),
+  language:value('language'),duration:value('duration'),ageRating:value('ageRating')||'Не указан',type:value('type')||'movie',
+  watchUrl:value('watchUrl'),trailerUrl:value('trailerUrl'),videoSource:value('videoSource'),
+  poster:value('posterUrl'),stillUrl:value('stillUrl'),sourceUrl:value('sourceUrl'),sourceName:value('sourceName'),
+  subtitles:split('subtitles'),mediaLicense:value('mediaLicense'),
+  license:{status:licenseStatus,name:value('licenseName'),territory:value('licenseTerritory'),evidenceUrl:value('licenseEvidence'),notes:value('licenseNotes')},
+  ids:{imdb:value('imdb'),tmdb:value('tmdb')},
+  editorial:{addedBy:value('addedBy'),notes:value('internalNotes')},
+  submission:{status:'pending_review',submittedAt:new Date().toISOString(),schemaVersion:1}
+ };
+}
+function build(){const data=makeData();if(!data)return null;currentJson=JSON.stringify(data,null,2);$('jsonOutput').value=currentJson;$('status').textContent='JSON готов. Перед добавлением в каталог проверь источники и лицензию.';return data;}
+$('buildJson').addEventListener('click',build);
+$('downloadJson').addEventListener('click',()=>{if(!currentJson&&!build())return;const blob=new Blob([currentJson],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=(value('title').toLowerCase().replace(/[^a-z0-9а-яё]+/gi,'-').replace(/^-|-$/g,'')||'new-film')+'.json';a.click();URL.revokeObjectURL(url);});
+$('copyJson').addEventListener('click',async()=>{if(!currentJson&&!build())return;try{await navigator.clipboard.writeText(currentJson);$('status').textContent='JSON скопирован.';}catch(e){$('jsonOutput').select();document.execCommand('copy');$('status').textContent='JSON выделен/скопирован.';}});
+$('showLicenses').addEventListener('click',()=>{$('moreLicenses').classList.toggle('hidden');$('showLicenses').textContent=$('moreLicenses').classList.contains('hidden')?'Показать ещё лицензии':'Скрыть дополнительные лицензии';});
+$('themeBtn').addEventListener('click',()=>{const light=document.documentElement.getAttribute('data-theme')!=='light';document.documentElement.setAttribute('data-theme',light?'light':'dark');$('themeBtn').innerHTML=light?'<i class="fa-solid fa-moon"></i>':'<i class="fa-solid fa-sun"></i>';});
+form.addEventListener('input',()=>{const required=['title','description','releaseDate'];const done=required.filter(n=>value(n)).length;$('progressBar').style.width=(done/required.length*100)+'%';});
+$('emailJson').addEventListener('click',()=>{if(!currentJson)build();});
+</script>
+</body></html>
