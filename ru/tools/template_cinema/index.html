@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Metro New — Киноэфир</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:100%; height:100%; background:#e8edf2; overflow:hidden;
+    font-family:'Inter','Segoe UI','Helvetica Neue',Arial,sans-serif;
+    -webkit-font-smoothing:antialiased; }
+  :root {
+    --bg: #f4f6f9; --bg-2: #e8edf2; --panel: #ffffff;
+    --text: #0f1720; --text-dim: #5a6b7e; --text-soft: #8a9aad;
+    --accent: #d71920; --accent-dark: #a50f16;
+    --blue: #0a4d8c; --blue-soft: #e6f0fa;
+    --line: rgba(15,23,32,.10); --line-strong: rgba(15,23,32,.20);
+    --shadow: 0 8px 32px rgba(15,23,32,.12);
+  }
+  .tv { position:relative; width:1280px; height:720px; overflow:hidden;
+    background:var(--bg); transform-origin:top left; }
+  .scene { position:absolute; inset:0; opacity:0;
+    transition:opacity .7s cubic-bezier(.4,0,.2,1); pointer-events:none;
+    display:flex; flex-direction:column; justify-content:center; align-items:center;
+    text-align:center; padding:60px 100px 110px; }
+  .scene.active { opacity:1; z-index:2; }
+  .scene .bg { position:absolute; inset:0; z-index:-1;
+    background:linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%); }
+  .scene .bg::before { content:''; position:absolute; inset:0; opacity:.5;
+    background-image: repeating-linear-gradient(135deg,
+      transparent 0px, transparent 40px,
+      rgba(10,77,140,.025) 40px, rgba(10,77,140,.025) 41px); }
+  body.obs-mode .scene .bg { background:transparent !important; }
+  body.obs-mode .scene .bg::before { display:none; }
+  .news-stripe { position:absolute; top:0; left:0; right:0; height:5px;
+    background:linear-gradient(90deg, var(--accent) 0%, var(--accent) 60%, var(--blue) 60%, var(--blue) 100%);
+    z-index:20; }
+
+  .eyebrow { display:inline-flex; align-items:center; gap:10px;
+    font-size:12px; letter-spacing:7px; text-transform:uppercase;
+    color:var(--accent); font-weight:700; margin-bottom:22px;
+    opacity:0; animation:fadeUp .7s ease forwards; }
+  .eyebrow::before { content:''; width:24px; height:2px; background:var(--accent); }
+  .eyebrow.blue { color:var(--blue); }
+  .eyebrow.blue::before { background:var(--blue); }
+  .h2 { font-size:46px; font-weight:800; color:var(--text);
+    letter-spacing:-.5px; line-height:1.1;
+    opacity:0; animation:fadeUp .7s ease .1s forwards; }
+  .h2 .accent { color:var(--accent); }
+
+  .clock-label { display:inline-flex; align-items:center; gap:10px;
+    font-size:12px; letter-spacing:7px; color:var(--accent);
+    font-weight:700; text-transform:uppercase; margin-bottom:24px;
+    opacity:0; animation:fadeUp .7s ease forwards; }
+  .clock-label::before { content:''; width:24px; height:2px; background:var(--accent); }
+  .clock-digits { display:flex; align-items:center; gap:14px;
+    font-size:188px; font-weight:900; color:var(--text);
+    letter-spacing:-4px; font-variant-numeric:tabular-nums; line-height:1;
+    opacity:0; animation:fadeUp .7s ease .1s forwards; }
+  .clock-digit { display:inline-block; }
+  .clock-digit.tick { animation:tick .3s ease; }
+  @keyframes tick { 0%{transform:translateY(0);} 50%{transform:translateY(-5px);} 100%{transform:translateY(0);} }
+  .clock-sep { color:var(--accent); font-weight:900;
+    animation:blink 1.4s ease-in-out infinite; }
+  @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:.35;} }
+  .clock-date { font-size:15px; letter-spacing:5px; color:var(--text-dim);
+    margin-top:20px; text-transform:uppercase; font-weight:600;
+    opacity:0; animation:fadeUp .7s ease .3s forwards; }
+  .clock-line { width:480px; height:4px; background:var(--line);
+    margin-top:26px; position:relative; border-radius:2px;
+    opacity:0; animation:fadeUp .7s ease .45s forwards; overflow:hidden; }
+  .clock-line i { position:absolute; left:0; top:0; height:100%;
+    background:var(--accent); transition:width 1s linear; border-radius:2px; }
+
+  .ident-logo { font-size:96px; font-weight:900; color:var(--text);
+    letter-spacing:-2px; line-height:1;
+    opacity:0; animation:fadeUp .7s ease forwards; }
+  .ident-logo .accent { color:var(--accent); }
+  .ident-sub { font-size:24px; font-weight:300; color:var(--text-dim);
+    letter-spacing:12px; margin-top:16px; text-transform:uppercase;
+    opacity:0; animation:fadeUp .7s ease .2s forwards; }
+  .ident-slogan { font-size:16px; font-weight:600; color:var(--accent);
+    letter-spacing:6px; margin-top:40px; text-transform:uppercase;
+    opacity:0; animation:fadeUp .7s ease .4s forwards; }
+
+  .today-list { display:flex; gap:14px; margin-top:32px; flex-wrap:wrap;
+    justify-content:center; width:100%; max-width:1000px; }
+  .today-pill { background:var(--panel); border-radius:6px; padding:14px 22px;
+    box-shadow:var(--shadow); border-left:4px solid var(--accent);
+    text-align:left; min-width:200px;
+    opacity:0; transform:translateY(10px); }
+  .scene.active .today-pill:nth-child(1){ animation:fadeUp .6s ease .2s forwards; }
+  .scene.active .today-pill:nth-child(2){ animation:fadeUp .6s ease .3s forwards; }
+  .scene.active .today-pill:nth-child(3){ animation:fadeUp .6s ease .4s forwards; }
+  .scene.active .today-pill:nth-child(4){ animation:fadeUp .6s ease .5s forwards; }
+  .today-pill .tp-time { font-size:16px; font-weight:900; color:var(--accent);
+    letter-spacing:-.5px; font-variant-numeric:tabular-nums; }
+  .today-pill .tp-name { font-size:13px; font-weight:800; color:var(--text);
+    letter-spacing:.5px; text-transform:uppercase; margin-top:2px; }
+  .today-pill.passed { opacity:.35; filter:grayscale(1); }
+  .today-pill.passed .tp-name { text-decoration:line-through; }
+
+  .ad-badge { display:inline-flex; align-items:center; gap:10px;
+    font-size:11px; letter-spacing:6px; color:var(--accent);
+    font-weight:800; text-transform:uppercase; margin-bottom:24px;
+    padding:8px 20px; border:2px solid var(--accent); border-radius:3px;
+    opacity:0; animation:fadeUp .7s ease forwards; }
+  .ad-title { font-size:54px; font-weight:900; color:var(--text);
+    line-height:1.1; letter-spacing:-1px; text-transform:uppercase;
+    opacity:0; animation:fadeUp .7s ease .15s forwards; }
+  .ad-title .soft { display:block; font-size:24px; font-weight:400;
+    letter-spacing:2px; color:var(--text-dim); margin-top:12px; }
+  .ad-email { margin-top:36px; font-size:30px; font-weight:700;
+    color:var(--blue); letter-spacing:.5px;
+    opacity:0; animation:fadeUp .7s ease .3s forwards; }
+
+  .film-eyebrow { display:inline-flex; align-items:center; gap:10px;
+    font-size:12px; letter-spacing:7px; color:var(--accent);
+    font-weight:700; text-transform:uppercase; margin-bottom:22px;
+    opacity:0; animation:fadeUp .7s ease forwards; }
+  .film-eyebrow::before { content:''; width:24px; height:2px; background:var(--accent); }
+  .film-title { font-size:74px; font-weight:900; color:var(--text);
+    line-height:1.02; text-transform:uppercase; letter-spacing:-1px;
+    max-width:1000px; opacity:0; animation:fadeUp .7s ease .15s forwards; }
+  .film-lead { font-size:18px; color:var(--text-dim); margin-top:22px;
+    max-width:720px; line-height:1.6; letter-spacing:.2px; font-weight:400;
+    opacity:0; animation:fadeUp .7s ease .3s forwards; }
+  .film-meta { display:inline-flex; align-items:center; gap:10px;
+    font-size:14px; color:var(--accent); margin-top:26px;
+    letter-spacing:4px; text-transform:uppercase; font-weight:800;
+    opacity:0; animation:fadeUp .7s ease .45s forwards; }
+
+  .age-rating { font-size:200px; font-weight:900; color:var(--accent);
+    line-height:1; letter-spacing:-8px;
+    opacity:0; animation:agePop .8s ease forwards; }
+  @keyframes agePop { 0%{opacity:0;transform:scale(.8);} 60%{transform:scale(1.06);} 100%{opacity:1;transform:scale(1);} }
+  .age-note { font-size:15px; color:var(--text-dim); letter-spacing:6px;
+    text-transform:uppercase; font-weight:600; margin-top:30px;
+    opacity:0; animation:fadeUp .7s ease .3s forwards; }
+
+  .schedule { display:grid; grid-template-columns:repeat(2,1fr);
+    gap:14px; margin-top:32px; width:100%; max-width:1000px; }
+  .schedule-item { display:flex; align-items:center; gap:20px;
+    background:var(--panel); padding:18px 22px; text-align:left;
+    border-radius:6px; box-shadow:var(--shadow);
+    border-left:4px solid var(--accent);
+    opacity:0; transform:translateY(10px); }
+  .scene.active .schedule-item:nth-child(1){ animation:fadeUp .6s ease .2s forwards; }
+  .scene.active .schedule-item:nth-child(2){ animation:fadeUp .6s ease .3s forwards; }
+  .scene.active .schedule-item:nth-child(3){ animation:fadeUp .6s ease .4s forwards; }
+  .scene.active .schedule-item:nth-child(4){ animation:fadeUp .6s ease .5s forwards; }
+  .schedule-item .s-time { font-size:22px; font-weight:900; color:var(--accent);
+    min-width:74px; letter-spacing:-.5px; font-variant-numeric:tabular-nums; }
+  .schedule-item .s-name { font-size:16px; font-weight:800; color:var(--text);
+    letter-spacing:.5px; text-transform:uppercase; }
+  .schedule-item .s-desc { font-size:13px; color:var(--text-dim);
+    margin-top:4px; font-weight:500; }
+
+  .premiere-grid { display:grid; grid-template-columns:repeat(3,1fr);
+    gap:18px; margin-top:32px; width:100%; max-width:1120px; }
+  .premiere-card { background:var(--panel);
+    border-radius:6px; padding:22px; text-align:left;
+    box-shadow:var(--shadow); position:relative; overflow:hidden;
+    opacity:0; transform:translateY(12px); }
+  .premiere-card::before { content:''; position:absolute; top:0; left:0;
+    width:100%; height:4px; background:var(--accent); }
+  .premiere-card::after { content:''; position:absolute; top:0; right:0;
+    width:40%; height:4px; background:var(--blue); }
+  .scene.active .premiere-card:nth-child(1){ animation:fadeUp .6s ease .2s forwards; }
+  .scene.active .premiere-card:nth-child(2){ animation:fadeUp .6s ease .35s forwards; }
+  .scene.active .premiere-card:nth-child(3){ animation:fadeUp .6s ease .5s forwards; }
+  .premiere-card .p-time { font-size:13px; font-weight:800; color:var(--accent);
+    letter-spacing:3px; text-transform:uppercase; }
+  .premiere-card .p-name { font-size:19px; font-weight:900; color:var(--text);
+    margin-top:8px; text-transform:uppercase; letter-spacing:.5px; }
+  .premiere-card .p-desc { font-size:13px; color:var(--text-dim);
+    margin-top:10px; line-height:1.5; font-weight:500; }
+  .premiere-card .p-tag { display:inline-block; margin-top:14px;
+    font-size:10px; letter-spacing:3px; text-transform:uppercase;
+    color:#fff; background:var(--blue); font-weight:800;
+    padding:5px 12px; border-radius:3px; }
+
+  .tomorrow-grid { display:grid; grid-template-columns:repeat(3,1fr);
+    gap:18px; margin-top:32px; width:100%; max-width:1080px; }
+  .tomorrow-card { background:var(--panel); border-radius:6px;
+    padding:22px; text-align:left; box-shadow:var(--shadow);
+    position:relative; overflow:hidden;
+    opacity:0; transform:translateY(12px); }
+  .tomorrow-card::before { content:''; position:absolute; top:0; left:0;
+    width:100%; height:4px; background:var(--blue); }
+  .scene.active .tomorrow-card:nth-child(1){ animation:fadeUp .6s ease .2s forwards; }
+  .scene.active .tomorrow-card:nth-child(2){ animation:fadeUp .6s ease .35s forwards; }
+  .scene.active .tomorrow-card:nth-child(3){ animation:fadeUp .6s ease .5s forwards; }
+  .tomorrow-card .t-day { font-size:13px; font-weight:800; color:var(--blue);
+    letter-spacing:4px; text-transform:uppercase; }
+  .tomorrow-card .t-icon { font-size:52px; margin:14px 0; }
+  .tomorrow-card .t-temp { font-size:38px; font-weight:900; color:var(--text);
+    line-height:1; }
+  .tomorrow-card .t-temp .min { font-size:20px; color:var(--text-dim);
+    font-weight:600; margin-left:6px; }
+  .tomorrow-card .t-desc { font-size:13px; color:var(--text-dim);
+    margin-top:10px; font-weight:500; }
+  .tomorrow-note { margin-top:20px; font-size:11px; color:var(--text-soft);
+    letter-spacing:3px; text-transform:uppercase; font-weight:600; }
+
+  .tech-icon { font-size:48px; margin-bottom:16px; color:var(--accent);
+    opacity:0; animation:fadeUp .6s ease forwards; }
+  .tech-badge { display:inline-flex; align-items:center; gap:10px;
+    font-size:12px; letter-spacing:6px; color:#fff; background:var(--accent);
+    font-weight:800; text-transform:uppercase; padding:10px 22px;
+    border-radius:3px; margin-bottom:24px;
+    opacity:0; animation:fadeUp .6s ease .1s forwards; }
+  .tech-title { font-size:46px; font-weight:900; color:var(--text);
+    line-height:1.1; text-transform:uppercase; letter-spacing:-.5px;
+    max-width:900px; opacity:0; animation:fadeUp .6s ease .2s forwards; }
+  .tech-text { font-size:17px; color:var(--text-dim); margin-top:20px;
+    max-width:660px; line-height:1.6; font-weight:500;
+    opacity:0; animation:fadeUp .6s ease .3s forwards; }
+  .tech-note { margin-top:26px; font-size:13px; color:var(--blue);
+    letter-spacing:4px; text-transform:uppercase; font-weight:800;
+    opacity:0; animation:fadeUp .6s ease .4s forwards; }
+
+  .photo-wrap { position:absolute; inset:0; display:flex;
+    align-items:center; justify-content:center; background:var(--bg); }
+  .photo-wrap img { width:100%; height:100%; object-fit:cover; opacity:.92; }
+  .photo-wrap .photo-title { position:absolute; top:100px; left:50%;
+    transform:translateX(-50%); font-size:13px; font-weight:800;
+    color:#fff; letter-spacing:6px; text-transform:uppercase;
+    background:rgba(15,23,32,.7); padding:8px 18px; border-radius:3px; }
+
+  .logo-corner { position:absolute; top:24px; right:32px; z-index:30;
+    display:flex; align-items:center; gap:10px;
+    font-size:18px; font-weight:900; color:var(--text);
+    letter-spacing:1px; text-transform:uppercase; }
+  .logo-corner .dot { width:8px; height:8px; border-radius:50%;
+    background:var(--accent); animation:blink 1.4s infinite; }
+  .logo-corner img { height:32px; width:auto; display:block; }
+  .logo-corner .fallback { font-size:17px; font-weight:900; letter-spacing:1px; }
+  .logo-corner .fallback .red { color:var(--accent); }
+
+  /* ===== ВРЕМЯ КАК БЫЛО (просто, справа внизу) ===== */
+  .lower-third { position:absolute; left:0; right:0; bottom:0; z-index:8;
+    display:flex; align-items:center; justify-content:flex-end;
+    height:56px; padding:0 32px;
+    background:linear-gradient(180deg, transparent 0%, rgba(244,246,249,.95) 60%); }
+  .clock-small { font-size:22px; font-weight:900; color:var(--text);
+    font-variant-numeric:tabular-nums; letter-spacing:1px;
+    background:var(--panel); padding:8px 18px; border-radius:6px;
+    box-shadow:var(--shadow); }
+
+  .source-note { position:absolute; left:32px; bottom:22px; z-index:9;
+    font-size:10px; color:var(--text-dim); letter-spacing:3px;
+    text-transform:uppercase; font-weight:700;
+    background:rgba(255,255,255,.8); padding:4px 10px; border-radius:2px; }
+  .source-note b { color:var(--accent); }
+
+  @keyframes fadeUp {
+    from { opacity:0; transform:translateY(16px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+
+  .ui-btn { position:fixed; z-index:9999999 !important; cursor:pointer !important;
+    width:44px; height:44px; border-radius:50%;
+    background:#fff; border:1px solid var(--line-strong);
+    color:var(--text-dim); font-size:18px;
+    display:flex; align-items:center; justify-content:center;
+    opacity:.5; transition:opacity .2s, background .2s, color .2s, transform .2s;
+    box-shadow:0 2px 12px rgba(15,23,32,.18);
+    pointer-events:auto !important; user-select:none;
+    touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+  .ui-btn:hover { opacity:1; background:var(--accent); color:#fff;
+    border-color:var(--accent); transform:scale(1.1); }
+  .ui-btn:active { transform:scale(.95); }
+  .admin-toggle { top:16px; left:16px; }
+  .fullscreen-btn { top:16px; left:72px; }
+  .sound-btn { top:16px; left:128px; }
+  .tech-btn { bottom:70px; right:18px; color:var(--accent); }
+  .tech-btn:hover { background:var(--accent); color:#fff; }
+
+  .admin-panel { position:fixed; top:72px; left:16px; z-index:9999999 !important;
+    width:340px; max-height:80vh; overflow-y:auto;
+    background:#fff; border:1px solid var(--line-strong);
+    border-radius:8px; padding:18px; color:var(--text); font-size:12px;
+    display:none; box-shadow:0 12px 40px rgba(15,23,32,.2);
+    pointer-events:auto !important; }
+  .admin-panel.open { display:block; }
+  .admin-panel h3 { font-size:12px; letter-spacing:4px; color:var(--accent);
+    text-transform:uppercase; margin-bottom:14px; font-weight:800; }
+  .admin-panel label { display:block; margin-bottom:12px; color:var(--text-dim);
+    font-size:11px; font-weight:600; letter-spacing:1px; }
+  .admin-panel input, .admin-panel textarea {
+    width:100%; background:#f4f6f9; border:1px solid var(--line-strong);
+    color:var(--text); padding:8px 10px; border-radius:4px;
+    font-size:12px; font-family:inherit; margin-top:5px; }
+  .admin-panel textarea { min-height:100px; resize:vertical; }
+  .admin-panel button { background:var(--accent); color:#fff; border:none;
+    padding:9px 16px; border-radius:4px; font-weight:700; cursor:pointer;
+    font-size:11px; font-family:inherit; margin-top:6px;
+    letter-spacing:1px; text-transform:uppercase; }
+  .admin-panel button:hover { background:var(--accent-dark); }
+  .admin-panel button.secondary { background:#fff; color:var(--text-dim);
+    border:1px solid var(--line-strong); }
+  .admin-panel button.secondary:hover { background:#f4f6f9; color:var(--text); }
+  .admin-panel .row { display:flex; gap:8px; }
+  .admin-panel .row button { flex:1; }
+  .admin-panel .hint { color:var(--text-soft); font-size:11px;
+    margin-top:12px; line-height:1.6; }
+
+  body.hide-cursor { cursor:none; }
+  body.hide-cursor .ui-btn, body.hide-cursor .admin-panel { cursor:pointer !important; }
+  body.hide-cursor .admin-panel input,
+  body.hide-cursor .admin-panel textarea { cursor:text !important; }
+</style>
+</head>
+<body class="hide-cursor">
+
+<div class="tv" id="tv">
+  <div class="news-stripe"></div>
+  <div class="logo-corner" id="logoCorner"></div>
+
+  <section class="scene active" data-scene="clock">
+    <div class="bg"></div>
+    <div class="clock-label" id="clockLabel">До эфира осталось</div>
+    <div class="clock-digits" id="clockDigits"></div>
+    <div class="clock-date" id="bigDate">—</div>
+    <div class="clock-line"><i id="timelineBar"></i></div>
+  </section>
+
+  <section class="scene" data-scene="ident">
+    <div class="bg"></div>
+    <div class="ident-logo" id="identLogo">METRO <span class="accent">NEW</span></div>
+    <div class="ident-sub" id="identSub">КИНОЭФИР</div>
+    <div class="ident-slogan" id="identSlogan">ЖДЁМ ТОЛЬКО ТЕБЯ</div>
+  </section>
+
+  <section class="scene" data-scene="today4">
+    <div class="bg"></div>
+    <div class="eyebrow" id="today4Eyebrow">СЕГОДНЯ В ЭФИРЕ</div>
+    <h2 class="h2" id="today4Title">СЕГОДНЯ <span class="accent">4 КИНО</span></h2>
+    <div class="today-list" id="today4List"></div>
+  </section>
+
+  <!-- ===== ПЕРЕД ФИЛЬМОМ 1 ===== -->
+  <section class="scene" data-scene="ad1">
+    <div class="bg"></div>
+    <div class="ad-badge" id="ad1Badge">РЕКЛАМА</div>
+    <h2 class="ad-title" id="ad1Title">ВАША РЕКЛАМА<span class="soft">здесь может быть</span></h2>
+    <div class="ad-email" id="ad1Email">metro.new.help@gmail.com</div>
+  </section>
+
+  <section class="scene" data-scene="tonight1">
+    <div class="bg"></div>
+    <div class="eyebrow" id="tonight1Eyebrow">СЕГОДНЯ В ЭФИРЕ</div>
+    <h2 class="h2" id="tonight1Title">ПРОГРАММА <span class="accent">ВЕЧЕРА</span></h2>
+    <div class="schedule" id="tonight1Grid"></div>
+  </section>
+
+  <section class="scene" data-scene="premiere1">
+    <div class="bg"></div>
+    <div class="eyebrow blue" id="premiere1Eyebrow">ПРЕМЬЕРЫ</div>
+    <h2 class="h2" id="premiere1Title">СКОРО В <span class="accent">КИНО</span></h2>
+    <div class="premiere-grid" id="premiere1Grid"></div>
+  </section>
+
+  <section class="scene" data-scene="now1">
+    <div class="bg"></div>
+    <div class="film-eyebrow" id="now1Eyebrow">СЕЙЧАС В ЭФИРЕ</div>
+    <h2 class="film-title" id="now1Name">НОЧНОЙ ЭФИР</h2>
+    <p class="film-lead" id="now1Desc">Премьера. Остросюжетная драма о журналисте, который раскрывает тайну ночного города.</p>
+    <div class="film-meta" id="now1Meta">19:00 · ПРЕМЬЕРА</div>
+  </section>
+
+  <section class="scene" data-scene="age1">
+    <div class="bg"></div>
+    <div class="age-rating" id="age1Rating">16+</div>
+    <div class="age-note" id="age1Note">Возрастное ограничение</div>
+  </section>
+
+  <section class="scene" data-scene="film1">
+    <div class="bg"></div>
+    <div class="film-eyebrow" id="film1Eyebrow">ДАЛЕЕ В ЭФИРЕ</div>
+    <h2 class="film-title" id="film1Name">НОЧНОЙ ЭФИР</h2>
+    <p class="film-lead" id="film1Desc">Премьера. Остросюжетная драма о журналисте, который раскрывает тайну ночного города.</p>
+    <div class="film-meta" id="film1Meta">19:00 · ПРЕМЬЕРА</div>
+  </section>
+
+  <!-- ===== ПЕРЕД ФИЛЬМОМ 2 ===== -->
+  <section class="scene" data-scene="ad2">
+    <div class="bg"></div>
+    <div class="ad-badge" id="ad2Badge">РЕКЛАМА</div>
+    <h2 class="ad-title" id="ad2Title">ВАША РЕКЛАМА<span class="soft">здесь может быть</span></h2>
+    <div class="ad-email" id="ad2Email">metro.new.help@gmail.com</div>
+  </section>
+
+  <section class="scene" data-scene="tonight2">
+    <div class="bg"></div>
+    <div class="eyebrow" id="tonight2Eyebrow">СЕГОДНЯ В ЭФИРЕ</div>
+    <h2 class="h2" id="tonight2Title">ПРОГРАММА <span class="accent">ВЕЧЕРА</span></h2>
+    <div class="schedule" id="tonight2Grid"></div>
+  </section>
+
+  <section class="scene" data-scene="premiere2">
+    <div class="bg"></div>
+    <div class="eyebrow blue" id="premiere2Eyebrow">ПРЕМЬЕРЫ</div>
+    <h2 class="h2" id="premiere2Title">СКОРО В <span class="accent">КИНО</span></h2>
+    <div class="premiere-grid" id="premiere2Grid"></div>
+  </section>
+
+  <section class="scene" data-scene="now2">
+    <div class="bg"></div>
+    <div class="film-eyebrow" id="now2Eyebrow">СЕЙЧАС В ЭФИРЕ</div>
+    <h2 class="film-title" id="now2Name">КРАСНАЯ ЛИНИЯ</h2>
+    <p class="film-lead" id="now2Desc">История о людях, которые оказались на одной линии судьбы в самый трудный момент.</p>
+    <div class="film-meta" id="now2Meta">21:00 · КИНОПОКАЗ</div>
+  </section>
+
+  <section class="scene" data-scene="age2">
+    <div class="bg"></div>
+    <div class="age-rating" id="age2Rating">16+</div>
+    <div class="age-note" id="age2Note">Возрастное ограничение</div>
+  </section>
+
+  <section class="scene" data-scene="film2">
+    <div class="bg"></div>
+    <div class="film-eyebrow" id="film2Eyebrow">ДАЛЕЕ В ЭФИРЕ</div>
+    <h2 class="film-title" id="film2Name">КРАСНАЯ ЛИНИЯ</h2>
+    <p class="film-lead" id="film2Desc">История о людях, которые оказались на одной линии судьбы в самый трудный момент.</p>
+    <div class="film-meta" id="film2Meta">21:00 · КИНОПОКАЗ</div>
+  </section>
+
+  <!-- ===== ПЕРЕД ФИЛЬМОМ 3 ===== -->
+  <section class="scene" data-scene="ad3">
+    <div class="bg"></div>
+    <div class="ad-badge" id="ad3Badge">РЕКЛАМА</div>
+    <h2 class="ad-title" id="ad3Title">ВАША РЕКЛАМА<span class="soft">здесь может быть</span></h2>
+    <div class="ad-email" id="ad3Email">metro.new.help@gmail.com</div>
+  </section>
+
+  <section class="scene" data-scene="tonight3">
+    <div class="bg"></div>
+    <div class="eyebrow" id="tonight3Eyebrow">СЕГОДНЯ В ЭФИРЕ</div>
+    <h2 class="h2" id="tonight3Title">ПРОГРАММА <span class="accent">ВЕЧЕРА</span></h2>
+    <div class="schedule" id="tonight3Grid"></div>
+  </section>
+
+  <section class="scene" data-scene="premiere3">
+    <div class="bg"></div>
+    <div class="eyebrow blue" id="premiere3Eyebrow">ПРЕМЬЕРЫ</div>
+    <h2 class="h2" id="premiere3Title">СКОРО В <span class="accent">КИНО</span></h2>
+    <div class="premiere-grid" id="premiere3Grid"></div>
+  </section>
+
+  <section class="scene" data-scene="now3">
+    <div class="bg"></div>
+    <div class="film-eyebrow" id="now3Eyebrow">СЕЙЧАС В ЭФИРЕ</div>
+    <h2 class="film-title" id="now3Name">ГОРОД БЕЗ СНА</h2>
+    <p class="film-lead" id="now3Desc">Ночной сеанс. Драма о городе, который никогда не спит, и его жителях.</p>
+    <div class="film-meta" id="now3Meta">23:00 · НОЧНОЙ СЕАНС</div>
+  </section>
+
+  <section class="scene" data-scene="age3">
+    <div class="bg"></div>
+    <div class="age-rating" id="age3Rating">16+</div>
+    <div class="age-note" id="age3Note">Возрастное ограничение</div>
+  </section>
+
+  <section class="scene" data-scene="film3">
+    <div class="bg"></div>
+    <div class="film-eyebrow" id="film3Eyebrow">ДАЛЕЕ В ЭФИРЕ</div>
+    <h2 class="film-title" id="film3Name">ГОРОД БЕЗ СНА</h2>
+    <p class="film-lead" id="film3Desc">Ночной сеанс. Драма о городе, который никогда не спит, и его жителях.</p>
+    <div class="film-meta" id="film3Meta">23:00 · НОЧНОЙ СЕАНС</div>
+  </section>
+
+  <!-- ===== ПЕРЕД ФИЛЬМОМ 4 ===== -->
+  <section class="scene" data-scene="ad4">
+    <div class="bg"></div>
+    <div class="ad-badge" id="ad4Badge">РЕКЛАМА</div>
+    <h2 class="ad-title" id="ad4Title">ВАША РЕКЛАМА<span class="soft">здесь может быть</span></h2>
+    <div class="ad-email" id="ad4Email">metro.new.help@gmail.com</div>
+  </section>
+
+  <section class="scene" data-scene="tonight4">
+    <div class="bg"></div>
+    <div class="eyebrow" id="tonight4Eyebrow">СЕГОДНЯ В ЭФИРЕ</div>
+    <h2 class="h2" id="tonight4Title">ПРОГРАММА <span class="accent">ВЕЧЕРА</span></h2>
+    <div class="schedule" id="tonight4Grid"></div>
+  </section>
+
+  <section class="scene" data-scene="premiere4">
+    <div class="bg"></div>
+    <div class="eyebrow blue" id="premiere4Eyebrow">ПРЕМЬЕРЫ</div>
+    <h2 class="h2" id="premiere4Title">СКОРО В <span class="accent">КИНО</span></h2>
+    <div class="premiere-grid" id="premiere4Grid"></div>
+  </section>
+
+  <section class="scene" data-scene="now4">
+    <div class="bg"></div>
+    <div class="film-eyebrow" id="now4Eyebrow">СЕЙЧАС В ЭФИРЕ</div>
+    <h2 class="film-title" id="now4Name">ТИХИЙ ГОРОД</h2>
+    <p class="film-lead" id="now4Desc">Повтор. Драма о жизни в небольшом городе на грани перемен.</p>
+    <div class="film-meta" id="now4Meta">01:00 · ПОВТОР</div>
+  </section>
+
+  <section class="scene" data-scene="age4">
+    <div class="bg"></div>
+    <div class="age-rating" id="age4Rating">16+</div>
+    <div class="age-note" id="age4Note">Возрастное ограничение</div>
+  </section>
+
+  <section class="scene" data-scene="film4">
+    <div class="bg"></div>
+    <div class="film-eyebrow" id="film4Eyebrow">ДАЛЕЕ В ЭФИРЕ</div>
+    <h2 class="film-title" id="film4Name">ТИХИЙ ГОРОД</h2>
+    <p class="film-lead" id="film4Desc">Повтор. Драма о жизни в небольшом городе на грани перемен.</p>
+    <div class="film-meta" id="film4Meta">01:00 · ПОВТОР</div>
+  </section>
+
+  <section class="scene" data-scene="tomorrow">
+    <div class="bg"></div>
+    <div class="eyebrow blue" id="tomorrowEyebrow">ПРОГНОЗ ПОГОДЫ</div>
+    <h2 class="h2" id="tomorrowTitle">ПОГОДА <span class="accent">НА ЗАВТРА</span></h2>
+    <div class="tomorrow-grid" id="tomorrowGrid"></div>
+    <div class="tomorrow-note" id="tomorrowNote">ДАННЫЕ · OPEN-METEO API</div>
+  </section>
+
+  <section class="scene" data-scene="tech">
+    <div class="bg"></div>
+    <div class="tech-icon">⚠</div>
+    <div class="tech-badge" id="techBadge">ТЕХНИЧЕСКИЕ ПРОБЛЕМЫ</div>
+    <h2 class="tech-title" id="techTitle">ВЕЩАНИЕ ВРЕМЕННО ПРИОСТАНОВЛЕНО</h2>
+    <p class="tech-text" id="techText">Приносим извинения за неудобства. Мы уже работаем над восстановлением сигнала.</p>
+    <div class="tech-note" id="techNote">СЛЕДИТЕ ЗА ОБНОВЛЕНИЯМИ</div>
+  </section>
+
+  <section class="scene" data-scene="photo">
+    <div class="bg"></div>
+    <div class="photo-wrap">
+      <img id="photoImg" src="" alt="photo">
+      <div class="photo-title" id="photoTitle">ФОТО</div>
+    </div>
+  </section>
+
+  <!-- ВРЕМЯ КАК БЫЛО -->
+  <div class="lower-third">
+    <div class="clock-small" id="smallClock">--:--</div>
+  </div>
+
+  <div class="source-note" id="sourceNote">Источник · <b>METRO NEW</b></div>
+</div>
+
+<div class="ui-btn admin-toggle" id="adminToggle" title="Настройки (H)">⚙</div>
+<div class="ui-btn fullscreen-btn" id="fullscreenBtn" title="Полный экран (F)">⛶</div>
+<div class="ui-btn sound-btn" id="soundBtn" title="Звук (M)">🔇</div>
+<div class="ui-btn tech-btn" id="techBtn" title="Тех. проблемы (T)">⚠</div>
+
+<div class="admin-panel" id="adminPanel">
+  <h3>Настройки</h3>
+  <label>JSON-настройки
+    <textarea id="admJson" placeholder='{"source":"METRO NEW", ...}'></textarea>
+  </label>
+  <div class="row">
+    <button id="admLoadJson">Загрузить</button>
+    <button id="admExportJson" class="secondary">Скачать</button>
+  </div>
+  <div class="row">
+    <button id="admAuto" class="secondary">Авто: выкл</button>
+    <button id="admHide" class="secondary">Скрыть</button>
+  </div>
+  <p class="hint">config.json рядом → загрузится сам<br>
+  <b>E</b> — редактор · <b>T</b> — тех. проблемы · <b>F</b> — полный экран · <b>M</b> — звук</p>
+</div>
+
+<script>
+/* ============================================================
+   CONFIG
+   ============================================================ */
+const DEFAULT_CONFIG = {
+  broadcastHour: 19,
+  broadcastMinute: 0,
+  sceneDuration: 7000,
+  logo: {
+    src: 'https://kirill12633.github.io/Metro.New.Official/ru/images/metro-icon.png',
+    fallback: 'METRO<span class="red">NEW</span>'
+  },
+  source: 'METRO NEW',
+  slogan: 'ЖДЁМ ТОЛЬКО ТЕБЯ',
+
+  // НОВЫЙ ПОРЯДОК:
+  // таймер → заставка → сегодня 4 кино →
+  // ПЕРЕД ФИЛЬМОМ 1: реклама → программа вечера → премьеры → сейчас в эфире → 16+ → film1
+  // ПЕРЕД ФИЛЬМОМ 2: реклама → программа вечера → премьеры → сейчас в эфире → 16+ → film2
+  // ПЕРЕД ФИЛЬМОМ 3: реклама → программа вечера → премьеры → сейчас в эфире → 16+ → film3
+  // ПЕРЕД ФИЛЬМОМ 4: реклама → программа вечера → премьеры → сейчас в эфире → 16+ → film4
+  // → погода на завтра → (по кругу)
+  sceneOrder: [
+    'clock','ident','today4',
+    'ad1','tonight1','premiere1','now1','age1','film1',
+    'ad2','tonight2','premiere2','now2','age2','film2',
+    'ad3','tonight3','premiere3','now3','age3','film3',
+    'ad4','tonight4','premiere4','now4','age4','film4',
+    'tomorrow'
+  ],
+
+  ident: { logo:'METRO NEW', sub:'КИНОЭФИР', slogan:'ЖДЁМ ТОЛЬКО ТЕБЯ' },
+  today4: {
+    eyebrow:'СЕГОДНЯ В ЭФИРЕ',
+    title:'СЕГОДНЯ <span class="accent">4 КИНО</span>',
+    items:[
+      { time:'19:00', name:'НОЧНОЙ ЭФИР' },
+      { time:'21:00', name:'КРАСНАЯ ЛИНИЯ' },
+      { time:'23:00', name:'ГОРОД БЕЗ СНА' },
+      { time:'01:00', name:'ТИХИЙ ГОРОД' }
+    ]
+  },
+
+  // Реклама (4 блока — можно менять отдельно)
+  ad1: { badge:'РЕКЛАМА', title:'ВАША РЕКЛАМА', sub:'здесь может быть', email:'metro.new.help@gmail.com' },
+  ad2: { badge:'РЕКЛАМА', title:'ВАША РЕКЛАМА', sub:'здесь может быть', email:'metro.new.help@gmail.com' },
+  ad3: { badge:'РЕКЛАМА', title:'ВАША РЕКЛАМА', sub:'здесь может быть', email:'metro.new.help@gmail.com' },
+  ad4: { badge:'РЕКЛАМА', title:'ВАША РЕКЛАМА', sub:'здесь может быть', email:'metro.new.help@gmail.com' },
+
+  // Программа вечера (4 блока)
+  tonight1: { eyebrow:'СЕГОДНЯ В ЭФИРЕ', title:'ПРОГРАММА <span class="accent">ВЕЧЕРА</span>', items:[
+    { time:'19:00', name:'НОЧНОЙ ЭФИР', desc:'Премьера · Драма' },
+    { time:'21:00', name:'КРАСНАЯ ЛИНИЯ', desc:'Кинопоказ · Триллер' },
+    { time:'23:00', name:'ГОРОД БЕЗ СНА', desc:'Ночной сеанс · Драма' },
+    { time:'01:00', name:'ТИХИЙ ГОРОД', desc:'Повтор · Драма' }
+  ]},
+  tonight2: { eyebrow:'СЕГОДНЯ В ЭФИРЕ', title:'ПРОГРАММА <span class="accent">ВЕЧЕРА</span>', items:[
+    { time:'19:00', name:'НОЧНОЙ ЭФИР', desc:'Премьера · Драма' },
+    { time:'21:00', name:'КРАСНАЯ ЛИНИЯ', desc:'Кинопоказ · Триллер' },
+    { time:'23:00', name:'ГОРОД БЕЗ СНА', desc:'Ночной сеанс · Драма' },
+    { time:'01:00', name:'ТИХИЙ ГОРОД', desc:'Повтор · Драма' }
+  ]},
+  tonight3: { eyebrow:'СЕГОДНЯ В ЭФИРЕ', title:'ПРОГРАММА <span class="accent">ВЕЧЕРА</span>', items:[
+    { time:'19:00', name:'НОЧНОЙ ЭФИР', desc:'Премьера · Драма' },
+    { time:'21:00', name:'КРАСНАЯ ЛИНИЯ', desc:'Кинопоказ · Триллер' },
+    { time:'23:00', name:'ГОРОД БЕЗ СНА', desc:'Ночной сеанс · Драма' },
+    { time:'01:00', name:'ТИХИЙ ГОРОД', desc:'Повтор · Драма' }
+  ]},
+  tonight4: { eyebrow:'СЕГОДНЯ В ЭФИРЕ', title:'ПРОГРАММА <span class="accent">ВЕЧЕРА</span>', items:[
+    { time:'19:00', name:'НОЧНОЙ ЭФИР', desc:'Премьера · Драма' },
+    { time:'21:00', name:'КРАСНАЯ ЛИНИЯ', desc:'Кинопоказ · Триллер' },
+    { time:'23:00', name:'ГОРОД БЕЗ СНА', desc:'Ночной сеанс · Драма' },
+    { time:'01:00', name:'ТИХИЙ ГОРОД', desc:'Повтор · Драма' }
+  ]},
+
+  // Премьеры (4 блока)
+  premiere1: { eyebrow:'ПРЕМЬЕРЫ', title:'СКОРО В <span class="accent">КИНО</span>', items:[
+    { time:'1 ЯНВАРЯ', name:'ЗВЕЗДНЫЙ ПУТЬ', desc:'Фантастическая сага о путешествии к далёким мирам.', tag:'Премьера' },
+    { time:'15 ЯНВАРЯ', name:'ТИХИЙ ГОРОД', desc:'Драма о жизни в небольшом городе на грани перемен.', tag:'Скоро' },
+    { time:'1 ФЕВРАЛЯ', name:'КРАСНЫЙ ГОРИЗОНТ', desc:'Триллер о расследовании, которое меняет всё.', tag:'Анонс' }
+  ]},
+  premiere2: { eyebrow:'ПРЕМЬЕРЫ', title:'СКОРО В <span class="accent">КИНО</span>', items:[
+    { time:'1 ЯНВАРЯ', name:'ЗВЕЗДНЫЙ ПУТЬ', desc:'Фантастическая сага о путешествии к далёким мирам.', tag:'Премьера' },
+    { time:'15 ЯНВАРЯ', name:'ТИХИЙ ГОРОД', desc:'Драма о жизни в небольшом городе на грани перемен.', tag:'Скоро' },
+    { time:'1 ФЕВРАЛЯ', name:'КРАСНЫЙ ГОРИЗОНТ', desc:'Триллер о расследовании, которое меняет всё.', tag:'Анонс' }
+  ]},
+  premiere3: { eyebrow:'ПРЕМЬЕРЫ', title:'СКОРО В <span class="accent">КИНО</span>', items:[
+    { time:'1 ЯНВАРЯ', name:'ЗВЕЗДНЫЙ ПУТЬ', desc:'Фантастическая сага о путешествии к далёким мирам.', tag:'Премьера' },
+    { time:'15 ЯНВАРЯ', name:'ТИХИЙ ГОРОД', desc:'Драма о жизни в небольшом городе на грани перемен.', tag:'Скоро' },
+    { time:'1 ФЕВРАЛЯ', name:'КРАСНЫЙ ГОРИЗОНТ', desc:'Триллер о расследовании, которое меняет всё.', tag:'Анонс' }
+  ]},
+  premiere4: { eyebrow:'ПРЕМЬЕРЫ', title:'СКОРО В <span class="accent">КИНО</span>', items:[
+    { time:'1 ЯНВАРЯ', name:'ЗВЕЗДНЫЙ ПУТЬ', desc:'Фантастическая сага о путешествии к далёким мирам.', tag:'Премьера' },
+    { time:'15 ЯНВАРЯ', name:'ТИХИЙ ГОРОД', desc:'Драма о жизни в небольшом городе на грани перемен.', tag:'Скоро' },
+    { time:'1 ФЕВРАЛЯ', name:'КРАСНЫЙ ГОРИЗОНТ', desc:'Триллер о расследовании, которое меняет всё.', tag:'Анонс' }
+  ]},
+
+  // Сейчас в эфире (4 блока)
+  now1: { eyebrow:'СЕЙЧАС В ЭФИРЕ', name:'НОЧНОЙ ЭФИР', desc:'Премьера. Остросюжетная драма о журналисте, который раскрывает тайну ночного города.', meta:'19:00 · ПРЕМЬЕРА' },
+  now2: { eyebrow:'СЕЙЧАС В ЭФИРЕ', name:'КРАСНАЯ ЛИНИЯ', desc:'История о людях, которые оказались на одной линии судьбы в самый трудный момент.', meta:'21:00 · КИНОПОКАЗ' },
+  now3: { eyebrow:'СЕЙЧАС В ЭФИРЕ', name:'ГОРОД БЕЗ СНА', desc:'Ночной сеанс. Драма о городе, который никогда не спит, и его жителях.', meta:'23:00 · НОЧНОЙ СЕАНС' },
+  now4: { eyebrow:'СЕЙЧАС В ЭФИРЕ', name:'ТИХИЙ ГОРОД', desc:'Повтор. Драма о жизни в небольшом городе на грани перемен.', meta:'01:00 · ПОВТОР' },
+
+  // Возрастная плашка (4 блока)
+  age1: { rating:'16+', note:'Возрастное ограничение' },
+  age2: { rating:'16+', note:'Возрастное ограничение' },
+  age3: { rating:'16+', note:'Возрастное ограничение' },
+  age4: { rating:'16+', note:'Возрастное ограничение' },
+
+  // Фильмы (4 блока)
+  film1: { eyebrow:'ДАЛЕЕ В ЭФИРЕ', name:'НОЧНОЙ ЭФИР', desc:'Премьера. Остросюжетная драма о журналисте, который раскрывает тайну ночного города.', meta:'19:00 · ПРЕМЬЕРА' },
+  film2: { eyebrow:'ДАЛЕЕ В ЭФИРЕ', name:'КРАСНАЯ ЛИНИЯ', desc:'История о людях, которые оказались на одной линии судьбы в самый трудный момент.', meta:'21:00 · КИНОПОКАЗ' },
+  film3: { eyebrow:'ДАЛЕЕ В ЭФИРЕ', name:'ГОРОД БЕЗ СНА', desc:'Ночной сеанс. Драма о городе, который никогда не спит, и его жителях.', meta:'23:00 · НОЧНОЙ СЕАНС' },
+  film4: { eyebrow:'ДАЛЕЕ В ЭФИРЕ', name:'ТИХИЙ ГОРОД', desc:'Повтор. Драма о жизни в небольшом городе на грани перемен.', meta:'01:00 · ПОВТОР' },
+
+  tomorrow: {
+    eyebrow:'ПРОГНОЗ ПОГОДЫ',
+    title:'ПОГОДА <span class="accent">НА ЗАВТРА</span>',
+    note:'ДАННЫЕ · OPEN-METEO API',
+    items:[
+      { city:'Москва', icon:'⛅', temp:'+12°', min:'+5°', desc:'Облачно, без осадков' },
+      { city:'Санкт-Петербург', icon:'🌧️', temp:'+9°', min:'+3°', desc:'Дождь, ветер' },
+      { city:'Казань', icon:'☀️', temp:'+15°', min:'+7°', desc:'Ясно' }
+    ]
+  },
+
+  tech: {
+    badge:'ТЕХНИЧЕСКИЕ ПРОБЛЕМЫ',
+    title:'ВЕЩАНИЕ ВРЕМЕННО ПРИОСТАНОВЛЕНО',
+    text:'Приносим извинения за неудобства. Мы уже работаем над восстановлением сигнала.',
+    note:'СЛЕДИТЕ ЗА ОБНОВЛЕНИЯМИ'
+  },
+  photo: {
+    title:'ФОТО',
+    src:"data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1280' height='720'%3E%3Crect fill='%23e8edf2' width='1280' height='720'/%3E%3Ctext x='640' y='360' font-family='Arial' font-size='24' fill='%238a9aad' text-anchor='middle' letter-spacing='8'%3EЗАМЕНИТЕ ЭТО ФОТО%3C/text%3E%3C/svg%3E"
+  }
+};
+
+let CONFIG = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+
+/* ============================================================
+   ЗВУК
+   ============================================================ */
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+let soundEnabled = false;
+let ambientNode = null;
+let ambientGain = null;
+
+function initAudio() { if (audioCtx) return; audioCtx = new AudioCtx(); }
+
+function playWhoosh() {
+  if (!soundEnabled || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(600, now);
+  osc.frequency.exponentialRampToValueAtTime(120, now + 0.25);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.12, now + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(now); osc.stop(now + 0.32);
+}
+
+function playTick() {
+  if (!soundEnabled || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'square';
+  osc.frequency.setValueAtTime(1200, now);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.05, now + 0.005);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(now); osc.stop(now + 0.05);
+}
+
+function startAmbient() {
+  if (!soundEnabled || !audioCtx || ambientNode) return;
+  const now = audioCtx.currentTime;
+  ambientGain = audioCtx.createGain();
+  ambientGain.gain.setValueAtTime(0.0001, now);
+  ambientGain.gain.exponentialRampToValueAtTime(0.04, now + 2);
+  ambientNode = audioCtx.createOscillator();
+  ambientNode.type = 'sine';
+  ambientNode.frequency.setValueAtTime(55, now);
+  const osc2 = audioCtx.createOscillator();
+  osc2.type = 'sine';
+  osc2.frequency.setValueAtTime(82.5, now);
+  const osc2Gain = audioCtx.createGain();
+  osc2Gain.gain.setValueAtTime(0.4, now);
+  ambientNode.connect(ambientGain);
+  osc2.connect(osc2Gain); osc2Gain.connect(ambientGain);
+  ambientGain.connect(audioCtx.destination);
+  ambientNode.start(now); osc2.start(now);
+  ambientNode._osc2 = osc2;
+}
+
+function stopAmbient() {
+  if (ambientNode) {
+    try { ambientNode.stop(); ambientNode._osc2 && ambientNode._osc2.stop(); } catch(e){}
+    ambientNode = null;
+  }
+  if (ambientGain) { ambientGain.disconnect(); ambientGain = null; }
+}
+
+function playBeat() {
+  if (!soundEnabled || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(180, now);
+  osc.frequency.exponentialRampToValueAtTime(60, now + 0.15);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.15, now + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(now); osc.stop(now + 0.22);
+}
+
+function toggleSound() {
+  initAudio();
+  soundEnabled = !soundEnabled;
+  const btn = document.getElementById('soundBtn');
+  btn.textContent = soundEnabled ? '🔊' : '🔇';
+  if (soundEnabled) {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    startAmbient();
+    playBeat();
+  } else {
+    stopAmbient();
+  }
+}
+document.getElementById('soundBtn').addEventListener('click', toggleSound);
+
+/* ============================================================
+   РЕНДЕР
+   ============================================================ */
+function renderAll() {
+  const el = document.getElementById('logoCorner');
+  el.innerHTML = '';
+  const img = new Image();
+  img.src = CONFIG.logo.src;
+  img.onload = () => el.appendChild(img);
+  img.onerror = () => {
+    const dot = document.createElement('div'); dot.className = 'dot';
+    const span = document.createElement('span'); span.className = 'fallback';
+    span.innerHTML = CONFIG.logo.fallback;
+    el.append(dot, span);
+  };
+
+  document.getElementById('sourceNote').innerHTML = `Источник · <b>${CONFIG.source}</b>`;
+
+  const identLogo = CONFIG.ident.logo.replace('NEW', '<span class="accent">NEW</span>');
+  document.getElementById('identLogo').innerHTML = identLogo;
+  document.getElementById('identSub').textContent = CONFIG.ident.sub;
+  document.getElementById('identSlogan').textContent = CONFIG.ident.slogan;
+
+  document.getElementById('today4Eyebrow').textContent = CONFIG.today4.eyebrow;
+  document.getElementById('today4Title').innerHTML = CONFIG.today4.title;
+  renderToday4();
+
+  // Реклама (4)
+  ['ad1','ad2','ad3','ad4'].forEach(k => {
+    const a = CONFIG[k];
+    document.getElementById(`${k}Badge`).textContent = a.badge;
+    document.getElementById(`${k}Title`).innerHTML = `${a.title}<span class="soft">${a.sub}</span>`;
+    document.getElementById(`${k}Email`).textContent = a.email;
+  });
+
+  // Программа вечера (4)
+  ['tonight1','tonight2','tonight3','tonight4'].forEach(k => {
+    const t = CONFIG[k];
+    document.getElementById(`${k}Eyebrow`).textContent = t.eyebrow;
+    document.getElementById(`${k}Title`).innerHTML = t.title;
+    document.getElementById(`${k}Grid`).innerHTML = t.items.map(it => `
+      <div class="schedule-item">
+        <div class="s-time">${it.time}</div>
+        <div>
+          <div class="s-name">${it.name}</div>
+          <div class="s-desc">${it.desc}</div>
+        </div>
+      </div>`).join('');
+  });
+
+  // Премьеры (4)
+  ['premiere1','premiere2','premiere3','premiere4'].forEach(k => {
+    const p = CONFIG[k];
+    document.getElementById(`${k}Eyebrow`).textContent = p.eyebrow;
+    document.getElementById(`${k}Title`).innerHTML = p.title;
+    document.getElementById(`${k}Grid`).innerHTML = p.items.map(it => `
+      <div class="premiere-card">
+        <div class="p-time">${it.time}</div>
+        <div class="p-name">${it.name}</div>
+        <div class="p-desc">${it.desc}</div>
+        <span class="p-tag">${it.tag}</span>
+      </div>`).join('');
+  });
+
+  // Сейчас в эфире (4)
+  ['now1','now2','now3','now4'].forEach(k => {
+    const n = CONFIG[k];
+    document.getElementById(`${k}Eyebrow`).textContent = n.eyebrow;
+    document.getElementById(`${k}Name`).textContent = n.name;
+    document.getElementById(`${k}Desc`).textContent = n.desc;
+    document.getElementById(`${k}Meta`).textContent = n.meta;
+  });
+
+  // Возраст (4)
+  ['age1','age2','age3','age4'].forEach(k => {
+    const a = CONFIG[k];
+    document.getElementById(`${k}Rating`).textContent = a.rating;
+    document.getElementById(`${k}Note`).textContent = a.note;
+  });
+
+  // Фильмы (4)
+  ['film1','film2','film3','film4'].forEach(k => {
+    const f = CONFIG[k];
+    document.getElementById(`${k}Eyebrow`).textContent = f.eyebrow;
+    document.getElementById(`${k}Name`).textContent = f.name;
+    document.getElementById(`${k}Desc`).textContent = f.desc;
+    document.getElementById(`${k}Meta`).textContent = f.meta;
+  });
+
+  // Погода
+  document.getElementById('tomorrowEyebrow').textContent = CONFIG.tomorrow.eyebrow;
+  document.getElementById('tomorrowTitle').innerHTML = CONFIG.tomorrow.title;
+  document.getElementById('tomorrowNote').textContent = CONFIG.tomorrow.note;
+  document.getElementById('tomorrowGrid').innerHTML = CONFIG.tomorrow.items.map(t => `
+    <div class="tomorrow-card">
+      <div class="t-day">${t.city}</div>
+      <div class="t-icon">${t.icon}</div>
+      <div class="t-temp">${t.temp}<span class="min">${t.min}</span></div>
+      <div class="t-desc">${t.desc}</div>
+    </div>`).join('');
+
+  // Тех. проблемы
+  document.getElementById('techBadge').textContent = CONFIG.tech.badge;
+  document.getElementById('techTitle').textContent = CONFIG.tech.title;
+  document.getElementById('techText').textContent = CONFIG.tech.text;
+  document.getElementById('techNote').textContent = CONFIG.tech.note;
+
+  // Фото
+  document.getElementById('photoTitle').textContent = CONFIG.photo.title;
+  document.getElementById('photoImg').src = CONFIG.photo.src;
+
+  updateClock();
+}
+
+/* ============================================================
+   СЕГОДНЯ 4 КИНО — прогресс
+   ============================================================ */
+let filmProgress = 0;
+
+function renderToday4() {
+  const grid = document.getElementById('today4List');
+  const items = CONFIG.today4.items;
+  grid.innerHTML = items.map((t, i) => `
+    <div class="today-pill ${i < filmProgress ? 'passed' : ''}">
+      <div class="tp-time">${t.time}</div>
+      <div class="tp-name">${t.name}</div>
+    </div>`).join('');
+}
+
+function advanceFilmProgress() {
+  filmProgress++;
+  if (filmProgress > CONFIG.today4.items.length) filmProgress = 0;
+  renderToday4();
+}
+
+/* ============================================================
+   ЗАГРУЗКА config.json
+   ============================================================ */
+async function tryLoadConfigFile() {
+  try {
+    const res = await fetch('config.json', { cache: 'no-store' });
+    if (!res.ok) throw new Error('no config');
+    const cfg = await res.json();
+    CONFIG = Object.assign({}, DEFAULT_CONFIG, cfg);
+    renderAll();
+    showScene(CONFIG.sceneOrder[0] || 'clock');
+  } catch (e) {
+    renderAll();
+    showScene(CONFIG.sceneOrder[0] || 'clock');
+  }
+}
+
+/* ============================================================
+   СЦЕНЫ
+   ============================================================ */
+let currentKey = 'clock';
+let autoTimer = null;
+let isAuto = false;
+
+function showScene(key) {
+  document.querySelectorAll('.scene').forEach(s => {
+    s.classList.toggle('active', s.dataset.scene === key);
+  });
+  currentKey = key;
+  if (key === 'today4') renderToday4();
+}
+function next() {
+  const idx = CONFIG.sceneOrder.indexOf(currentKey);
+  const nextKey = CONFIG.sceneOrder[(idx + 1) % CONFIG.sceneOrder.length];
+
+  // Прогресс: после film4 → tomorrow (последний фильм прошёл)
+  if (currentKey === 'film4' && nextKey === 'tomorrow') advanceFilmProgress();
+  if (currentKey === 'tomorrow' && nextKey === 'clock') {
+    if (filmProgress >= CONFIG.today4.items.length) filmProgress = 0;
+    renderToday4();
+  }
+
+  showScene(nextKey);
+  playWhoosh();
+  playBeat();
+  if (isAuto) scheduleAuto();
+}
+function prev() {
+  const idx = CONFIG.sceneOrder.indexOf(currentKey);
+  showScene(CONFIG.sceneOrder[(idx - 1 + CONFIG.sceneOrder.length) % CONFIG.sceneOrder.length]);
+  playWhoosh();
+  if (isAuto) scheduleAuto();
+}
+function goTo(key) {
+  if (key === 'tech' || key === 'photo') { showScene(key); playWhoosh(); return; }
+  if (!CONFIG.sceneOrder.includes(key)) return;
+  showScene(key);
+  playWhoosh();
+  if (isAuto) scheduleAuto();
+}
+function scheduleAuto() {
+  clearTimeout(autoTimer);
+  if (!isAuto) return;
+  autoTimer = setTimeout(next, CONFIG.sceneDuration);
+}
+function setAuto(on) {
+  isAuto = on;
+  const btn = document.getElementById('admAuto');
+  btn.textContent = on ? 'Авто: вкл' : 'Авто: выкл';
+  clearTimeout(autoTimer);
+  if (on) scheduleAuto();
+}
+
+/* ============================================================
+   ЧАСЫ
+   ============================================================ */
+const clockDigits = document.getElementById('clockDigits');
+const bigDate = document.getElementById('bigDate');
+const timelineBar = document.getElementById('timelineBar');
+const smallClock = document.getElementById('smallClock');
+
+const days = ['ВОСКРЕСЕНЬЕ','ПОНЕДЕЛЬНИК','ВТОРНИК','СРЕДА','ЧЕТВЕРГ','ПЯТНИЦА','СУББОТА'];
+const months = ['ЯНВАРЯ','ФЕВРАЛЯ','МАРТА','АПРЕЛЯ','МАЯ','ИЮНЯ','ИЮЛЯ','АВГУСТА','СЕНТЯБРЯ','ОКТЯБРЯ','НОЯБРЯ','ДЕКАБРЯ'];
+let lastTime = '';
+let lastMinute = -1;
+
+function renderClock(timeStr) {
+  if (timeStr === lastTime) return;
+  lastTime = timeStr;
+  clockDigits.innerHTML = timeStr.split('').map(ch =>
+    ch === ':' ? `<span class="clock-sep">:</span>`
+               : `<span class="clock-digit">${ch}</span>`).join('');
+  clockDigits.querySelectorAll('.clock-digit').forEach(d => {
+    d.classList.add('tick'); setTimeout(() => d.classList.remove('tick'), 300);
+  });
+}
+function updateClock() {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2,'0');
+  const mm = String(now.getMinutes()).padStart(2,'0');
+  const time = `${hh}:${mm}`;
+  renderClock(time);
+  smallClock.textContent = time;
+  bigDate.textContent = `${days[now.getDay()]} · ${now.getDate()} ${months[now.getMonth()]}`;
+
+  if (now.getMinutes() !== lastMinute) {
+    lastMinute = now.getMinutes();
+    playTick();
+  }
+
+  const target = new Date(now);
+  target.setHours(CONFIG.broadcastHour, CONFIG.broadcastMinute, 0, 0);
+  let diff = target - now;
+  if (diff <= 0) { target.setDate(target.getDate() + 1); diff = target - now; }
+  const totalSec = Math.floor(diff / 1000);
+  const oneHour = 3600;
+  const elapsed = Math.max(0, oneHour - totalSec);
+  timelineBar.style.width = Math.min(100, (elapsed / oneHour) * 100) + '%';
+}
+setInterval(updateClock, 1000);
+
+/* ============================================================
+   КЛАВИАТУРА
+   ============================================================ */
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); }
+  if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); }
+  if (e.key === 'r' || e.key === 'R') { goTo('clock'); }
+  if (e.key === 'a' || e.key === 'A') { setAuto(!isAuto); }
+  if (e.key === 'h' || e.key === 'H') { toggleAdmin(); }
+  if (e.key === 'f' || e.key === 'F') { toggleFullscreen(); }
+  if (e.key === 't' || e.key === 'T') { showScene('tech'); }
+  if (e.key === 'e' || e.key === 'E') { toggleEditMode(); }
+  if (e.key === 'm' || e.key === 'M') { toggleSound(); }
+  if (e.key >= '1' && e.key <= '9') {
+    const i = +e.key - 1;
+    if (i < CONFIG.sceneOrder.length) goTo(CONFIG.sceneOrder[i]);
+  }
+});
+
+/* ============================================================
+   СВАЙП
+   ============================================================ */
+let touchStartX = 0, touchStartY = 0, dragging = false;
+const tvEl = document.getElementById('tv');
+tvEl.addEventListener('touchstart', e => {
+  touchStartX = e.touches[0].clientX; touchStartY = e.touches[0].clientY; dragging = true;
+}, { passive: true });
+tvEl.addEventListener('touchend', e => {
+  if (!dragging) return; dragging = false;
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  const dy = e.changedTouches[0].clientY - touchStartY;
+  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) { if (dx < 0) next(); else prev(); }
+}, { passive: true });
+tvEl.addEventListener('mousedown', e => { touchStartX = e.clientX; touchStartY = e.clientY; dragging = true; });
+tvEl.addEventListener('mouseup', e => {
+  if (!dragging) return; dragging = false;
+  const dx = e.clientX - touchStartX; const dy = e.clientY - touchStartY;
+  if (Math.abs(dx) > 80 && Math.abs(dx) > Math.abs(dy)) { if (dx < 0) next(); else prev(); }
+});
+
+/* ============================================================
+   ПОЛНОЭКРАН
+   ============================================================ */
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(err => console.warn('Fullscreen error:', err));
+  } else {
+    document.exitFullscreen().catch(() => {});
+  }
+}
+document.getElementById('fullscreenBtn').addEventListener('click', toggleFullscreen);
+
+/* ============================================================
+   РЕДАКТОР
+   ============================================================ */
+let editMode = false;
+function toggleEditMode() {
+  editMode = !editMode;
+  document.body.classList.toggle('hide-cursor', !editMode);
+  const active = document.querySelector('.scene.active');
+  if (!active) return;
+  active.querySelectorAll('h1,h2,h3,p,div,span').forEach(el => {
+    if (el.children.length === 0 && el.textContent.trim()) {
+      el.contentEditable = editMode;
+      if (editMode) {
+        el.style.outline = '1px dashed rgba(215,25,32,.5)';
+        el.style.outlineOffset = '4px';
+        el.style.cursor = 'text';
+      } else {
+        el.style.outline = '';
+        el.style.cursor = '';
+      }
+    }
+  });
+  let hint = document.getElementById('editHint');
+  if (!hint) {
+    hint = document.createElement('div');
+    hint.id = 'editHint';
+    hint.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);'+
+      'background:#fff;color:#0f1720;padding:14px 32px;border-radius:6px;'+
+      'font-size:14px;z-index:99999;pointer-events:none;border:2px solid #d71920;'+
+      'box-shadow:0 12px 40px rgba(15,23,32,.2);font-weight:700;letter-spacing:1px;';
+    document.body.appendChild(hint);
+  }
+  hint.textContent = editMode ? '✏  Редактор — кликай по тексту' : '✓  Готово';
+  hint.style.display = 'block';
+  setTimeout(() => hint.style.display = 'none', 1800);
+}
+
+/* ============================================================
+   АДМИН
+   ============================================================ */
+const adminToggle = document.getElementById('adminToggle');
+const adminPanel = document.getElementById('adminPanel');
+function toggleAdmin() { adminPanel.classList.toggle('open'); }
+adminToggle.addEventListener('click', toggleAdmin);
+
+document.getElementById('admLoadJson').addEventListener('click', () => {
+  try {
+    const cfg = JSON.parse(document.getElementById('admJson').value);
+    CONFIG = Object.assign({}, DEFAULT_CONFIG, cfg);
+    renderAll();
+    showScene(CONFIG.sceneOrder[0] || 'clock');
+    adminPanel.classList.remove('open');
+  } catch (e) { alert('Ошибка JSON: ' + e.message); }
+});
+document.getElementById('admExportJson').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(CONFIG, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'config.json';
+  a.click();
+});
+document.getElementById('admAuto').addEventListener('click', () => setAuto(!isAuto));
+document.getElementById('admHide').addEventListener('click', () => adminPanel.classList.remove('open'));
+
+document.getElementById('techBtn').addEventListener('click', () => showScene('tech'));
+
+/* ============================================================
+   МАСШТАБИРОВАНИЕ
+   ============================================================ */
+const tv = document.getElementById('tv');
+function fitScreen() {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const scale = Math.min(vw / 1280, vh / 720);
+  tv.style.transform = `scale(${scale})`;
+  tv.style.transformOrigin = 'top left';
+  tv.style.position = 'absolute';
+  tv.style.left = ((vw - 1280 * scale) / 2) + 'px';
+  tv.style.top = ((vh - 720 * scale) / 2) + 'px';
+}
+fitScreen();
+window.addEventListener('resize', fitScreen);
+
+/* ============================================================
+   СТАРТ
+   ============================================================ */
+tryLoadConfigFile();
+</script>
+</body>
+</html>
