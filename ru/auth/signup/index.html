@@ -405,7 +405,7 @@ async function afterAuth(user,method,extra={}){
   const t=await user.getIdToken();
   const r=await fetch(WORKER+'/session',{method:'POST',headers:{'Authorization':'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({method,captcha:tsToken,nickname:extra.nickname||null,consents:{type:extra.consents?'checkbox':'notice',age13:extra.age13===true||!!(extra.consents&&!extra.finish&&$('cAge').checked)},device:DEV(),tech:TECH()})});
   const j=await r.json().catch(()=>({}));if(j.error!=='consent_required')tsReset();
-  if(r.ok){nick=j.nickname||nick;await user.reload().catch(()=>{})}
+  if(r.ok){nick=j.nickname||nick;await user.reload().catch(()=>{});if(j.warns>0){try{sessionStorage.setItem('mn_punish','1')}catch(e){}}}
   else if(j.error==='nickname_taken'){if(!extra.finish)await deleteUser(user).catch(()=>{});throw new UE('Этот псевдоним уже занят. Выберите другой.')}
   else if(j.error==='captcha'){if(extra.finish){}else if(extra.nickname)await deleteUser(user).catch(()=>{});else await signOut(auth).catch(()=>{});throw new UE(j.message||'Пройдите проверку «Я не робот»')}
   else if(j.error==='consent_required'&&!extra.finish&&!extra.nickname){pendingFinish={user,method};throw new NeedFinish()}
@@ -494,7 +494,7 @@ function route(u){
  if(!u){redirected=false;renderCont();return}
  if(!okV(u)){$('vMail').textContent=u.email||'';return}
  const n=u.displayName||'Игрок';$('uName').textContent='Привет, '+n+'!';$('uAv').textContent=n.charAt(0).toUpperCase();$('goHome').href=NEXT;
- if(!redirected){redirected=true;setTimeout(()=>{if(auth.currentUser&&okV(auth.currentUser))location.href=NEXT},1500)}
+ if(!redirected){redirected=true;setTimeout(()=>{if(auth.currentUser&&okV(auth.currentUser))location.href=(()=>{try{if(sessionStorage.getItem('mn_punish')){sessionStorage.removeItem('mn_punish');return SITE+'ru/account/'}}catch(e){}return NEXT})()},1500)}
 }
 let profChecked=false;
 onAuthStateChanged(auth,async u=>{
