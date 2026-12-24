@@ -101,6 +101,7 @@ select.sel{width:100%;padding:12px 14px;background:var(--bg2);border:1px solid v
     <button type="button" data-k="st"><i class="fas fa-sliders"></i> Настройки</button>
     <button type="button" data-k="nt"><i class="fas fa-bell"></i> Уведомления</button>
     <button type="button" data-k="ap"><i class="fas fa-palette"></i> Внешний вид</button>
+    <a id="admLink" class="hide" href="https://kirill12633.github.io/Metro.New.Official/ru/admin/admin-panel/"><i class="fas fa-gavel"></i> Панель администрации</a>
     <button type="button" id="sideOut"><i class="fas fa-right-from-bracket"></i> Выйти из аккаунта</button>
    </nav>
    <div class="brandSide"><img src="https://kirill12633.github.io/Metro.New.Official/ru/images/metro-icon.png" alt="" /><div><b>Метро New</b><small>Наша задача: ваша приватность и безопасность</small></div></div>
@@ -573,6 +574,7 @@ onAuthStateChanged(auth,async u=>{
  api('/verify/status').then(r=>{if(r.ok)vPaint(r.j.status)});
  $('vReq').onclick=async()=>{const r=await api('/verify/request');if(r.ok){vPaint(r.j.status);mm('msg11','Запрос отправлен. Ответ придёт после проверки.','ok')}else mm('msg11',r.j.message||'Не удалось отправить запрос','err')};
  // ===== боковая панель =====
+ if(['owner','dev','director','admin','mod','moderator','support','staff'].includes(p.role))$('admLink').classList.remove('hide');
  $('sNick').textContent=nick;$('sAv').textContent=nick.charAt(0).toUpperCase();
  $('sSince').textContent=p.createdAt&&p.createdAt.toDate?'Участник с '+p.createdAt.toDate().toLocaleDateString('ru-RU',{month:'long',year:'numeric'}):'';
  {const a2=p.createdAt&&p.createdAt.toDate?(Date.now()-p.createdAt.toDate().getTime())/864e5:0;$('stAch').textContent=[!!chk.exists,!!chk.photo,!!chk.bio,(chk.socials||0)>=3,!!p.planChangedAt,(p.loginCount||0)>=10,a2>=30].filter(Boolean).length}
