@@ -157,6 +157,9 @@ const FT={model:'3D-модель',texture:'Текстура',sound:'Звук',do
 const PL={free:'Старт',machinist:'Машинист',chief:'Начальник метро',pro:'Pro'};
 const fmt=d=>d?new Date(d).toLocaleString('ru-RU'):'';
 const SCREENS=['s1','s2','s3','sU','sF','sA','sL'];
+const LOAD={};
+const dv=v=>v===true?'✓':v===false?'не доставлено':'не подключён';
+const deliv=n=>n?'Уведомление игроку: Telegram '+dv(n.tg)+', Discord '+dv(n.dc)+', почта '+dv(n.email)+'. На сайте он увидит его при входе.':'На сайте игрок увидит уведомление при входе.';
 let U=null,tok=null,exp=0,perms=[],role='',chan={tg:false,dc:false},cur=null,curTimer=null,sessTimer=null,chosen='';
 const has=p=>perms.includes(p);
 const showS=id=>{if(id!=='sU')clearUser();SCREENS.forEach(x=>$(x).classList.toggle('hide',x!==id));window.scrollTo({top:0})};
@@ -170,7 +173,7 @@ function startSession(){
  tick();sessTimer=setInterval(tick,1000);
  const T=$('tiles');T.textContent='';
  [['sU','fa-users','Пользователи','Информация, наказания, сброс пароля',()=>has('user.view')],['sF','fa-folder-open','Файлы','Файлы проекта и модерация публикаций',()=>has('files.view')||has('pubs.mod')],['sA','fa-scale-balanced','Наказания и апелляции','Решения по апелляциям',()=>has('appeal.view')],['sL','fa-clock-rotate-left','Журнал','Действия администрации',()=>has('log.view')]].forEach(([id,ic,t,d,ok])=>{
-  if(!ok())return;const b=mk('button','fcard');b.type='button';const i=mk('div','ic');i.appendChild(mk('i','fas '+ic));b.append(i,mk('b',null,t),mk('small',null,d));b.onclick=()=>{showS(id);if(id==='sA')loadAppeals();if(id==='sF')loadFiles();if(id==='sL')loadLog()};T.appendChild(b)});
+  if(!ok())return;const b=mk('button','fcard');b.type='button';const i=mk('div','ic');i.appendChild(mk('i','fas '+ic));b.append(i,mk('b',null,t),mk('small',null,d));b.onclick=()=>{showS(id);if(LOAD[id])LOAD[id]()};T.appendChild(b)});
  showS('s3');
 }
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.back2'))showS('s3')});
@@ -196,6 +199,7 @@ onAuthStateChanged(auth,async u=>{
  $('verify').onclick=async()=>{const r=await api('/admin/2fa/verify',{code:$('code').value});if(r.ok){tok=r.j.token;exp=Date.parse(r.j.expires);try{sessionStorage.setItem('mn_adm',JSON.stringify({tok,exp}))}catch(e){}startSession()}else say('m2',r.j.message||'Неверный код','err')};
  $('code').addEventListener('keydown',e=>{if(e.key==='Enter')$('verify').click()});
  $('logout').onclick=()=>logout('Вы вышли из панели.');
+ LOAD.sA=()=>loadAppeals();LOAD.sF=()=>loadFiles();LOAD.sL=()=>loadLog();
  // ---------- пользователи ----------
  async function find(){
   const q=$('q').value.trim();if(!q)return say('m0','Введите UID или ник','err');
@@ -224,7 +228,7 @@ onAuthStateChanged(auth,async u=>{
    sel.onchange=()=>days.classList.toggle('hide',sel.value!=='ban');
    const reason=document.createElement('input');reason.maxLength=200;reason.placeholder='Причина (видна игроку), от 3 символов';reason.style.cssText='width:100%;padding:12px 14px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);color:var(--t);font:500 .95rem Montserrat,sans-serif';
    const m=mk('div','msg'),say2=(t,k)=>{m.className='msg'+(t?' '+k:'');m.textContent=t||''};
-   const send=async(t,dn)=>{const rs=reason.value.trim();if(rs.length<3)return say2('Укажите причину','err');if(!confirm('Выдать: '+TYPE[t]+(t==='ban'?' на '+dn+' дн.':'')+' игроку '+d.nickname+'?'))return;const r=await api('/admin/punish',{ref:d.ref,type:t,days:Number(dn),reason:rs});if(r.ok)refresh();else say2(r.j.message||'Не удалось выдать','err')};
+   const send=async(t,dn)=>{const rs=reason.value.trim();if(rs.length<3)return say2('Укажите причину','err');if(!confirm('Выдать: '+TYPE[t]+(t==='ban'?' на '+dn+' дн.':'')+' игроку '+d.nickname+'?'))return;const r=await api('/admin/punish',{ref:d.ref,type:t,days:Number(dn),reason:rs});if(r.ok){say('m0','Выдано. '+deliv(r.j.notify),'ok');refresh()}else say2(r.j.message||'Не удалось выдать','err')};
    const go=mk('button','btn','Выдать');go.type='button';go.onclick=()=>send(sel.value,days.value);
    f.append(sel,days,reason,go);
    if(has('ban.long')){const q10=mk('button','btn sec','Заблокировать на 10 дней');q10.type='button';q10.onclick=()=>send('ban',10);f.appendChild(q10)}
