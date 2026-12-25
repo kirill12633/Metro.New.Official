@@ -305,6 +305,31 @@
   .admin-panel .row button { flex:1; }
   .admin-panel .hint { color:var(--text-soft); font-size:11px;
     margin-top:12px; line-height:1.6; }
+  .schedule-builder { position:fixed; inset:0; z-index:10000000; display:none; align-items:center; justify-content:center; padding:16px; background:rgba(8,12,18,.72); font-family:inherit; }
+  .schedule-builder.open { display:flex; }
+  .builder-card { width:min(760px,100%); max-height:92vh; overflow:auto; background:#fff; color:#0f1720; border:1px solid #cfd6df; border-radius:10px; padding:20px; box-shadow:0 20px 70px rgba(0,0,0,.3); }
+  .builder-head { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:16px; }
+  .builder-head h2 { font-size:18px; letter-spacing:.3px; }
+  .builder-head p { color:#5a6b7e; font-size:12px; margin-top:4px; }
+  .builder-close { border:1px solid #cfd6df; background:#fff; border-radius:6px; padding:7px 10px; cursor:pointer; }
+  .builder-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+  .builder-field { min-width:0; }
+  .builder-field label { display:block; font-size:11px; color:#5a6b7e; font-weight:700; margin-bottom:5px; }
+  .builder-field select,.builder-field input { width:100%; min-width:0; padding:10px; background:#f4f6f9; border:1px solid #cfd6df; border-radius:5px; color:#0f1720; font:inherit; font-size:12px; }
+  .builder-films { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:14px 0; }
+  .builder-film { min-width:0; border:1px solid #dce1e8; border-radius:6px; padding:10px; background:#f8f9fb; }
+  .builder-film strong { display:block; font-size:12px; line-height:1.4; }
+  .builder-film small { display:block; color:#5a6b7e; font-size:10px; line-height:1.5; margin-top:5px; overflow-wrap:anywhere; }
+  .builder-check { display:flex; gap:8px; align-items:flex-start; font-size:12px; color:#334155; margin:12px 0; }
+  .builder-check input { margin-top:3px; }
+  .builder-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+  .builder-actions button { background:#d71920; color:white; border:0; border-radius:5px; padding:10px 14px; font-size:11px; font-weight:800; letter-spacing:.4px; cursor:pointer; }
+  .builder-actions button.secondary { background:white; color:#334155; border:1px solid #cfd6df; }
+  .builder-message { font-size:11px; color:#5a6b7e; line-height:1.5; margin-top:10px; }
+  .builder-preview { display:none; margin-top:14px; }
+  .builder-preview.open { display:block; }
+  .builder-preview pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:210px; overflow:auto; padding:10px; border:1px solid #dce1e8; background:#f5f7fa; border-radius:5px; font-size:10px; }
+  @media(max-width:600px) { .builder-card{padding:14px}.builder-grid,.builder-films{grid-template-columns:1fr}.builder-head h2{font-size:16px} }
 
   body.hide-cursor { cursor:none; }
   body.hide-cursor .ui-btn, body.hide-cursor .admin-panel { cursor:pointer !important; }
@@ -564,13 +589,28 @@
     <button id="admExportJson" class="secondary">Скачать</button>
   </div>
   <div class="row">
+    <button id="admCreateSchedule">Создать передачу</button>
     <button id="admAuto" class="secondary">Авто: выкл</button>
-    <button id="admHide" class="secondary">Скрыть</button>
   </div>
+  <div class="row"><button id="admHide" class="secondary">Скрыть</button></div>
   <p class="hint">config.json рядом → загрузится сам<br>
   <b>E</b> — редактор · <b>T</b> — тех. проблемы · <b>F</b> — полный экран · <b>M</b> — звук</p>
 </div>
 
+<div class="schedule-builder" id="scheduleBuilder" role="dialog" aria-modal="true" aria-labelledby="builderTitle">
+  <div class="builder-card">
+    <div class="builder-head"><div><h2 id="builderTitle">Создать киноэфир</h2><p>Выбери фильмы с подтверждённым правом на эфир. Затем скачай заполненный config.json.</p></div><button type="button" class="builder-close" id="builderClose">Закрыть</button></div>
+    <div class="builder-grid">
+      <div class="builder-field"><label for="builderStart">Начало эфира</label><input id="builderStart" type="time" value="19:00"></div>
+      <div class="builder-field"><label for="builderSceneDuration">Длительность заставки, мс</label><input id="builderSceneDuration" type="number" min="1000" max="60000" step="500" value="7000"></div>
+    </div>
+    <label class="builder-check"><input id="builderAds" type="checkbox" checked><span>Добавить рекламные заставки между фильмами. Это поле показывает выбранную настройку эфира; оно не является отдельным подтверждением прав на рекламные материалы.</span></label>
+    <div class="builder-films" id="builderFilmFields"></div>
+    <div class="builder-message" id="builderMessage">Загрузка списка фильмов с подтверждёнными эфирными правами…</div>
+    <div class="builder-actions"><button type="button" id="builderCreate">Создать и заполнить JSON</button><button type="button" class="secondary" id="builderDownload" hidden>Скачать config.json</button></div>
+    <div class="builder-preview" id="builderPreview"><p class="builder-message" id="builderRightsSummary"></p><pre id="builderJsonPreview"></pre></div>
+  </div>
+</div>
 <script>
 /* ============================================================
    CONFIG
@@ -1179,6 +1219,114 @@ document.getElementById('admExportJson').addEventListener('click', () => {
   a.download = 'config.json';
   a.click();
 });
+/* ============================================================
+   СОЗДАНИЕ ЭФИРНОЙ ПЕРЕДАЧИ
+   ============================================================ */
+const builder = document.getElementById('scheduleBuilder');
+const builderFields = document.getElementById('builderFilmFields');
+let builderFilms = [];
+function builderEscape(value) {
+  return String(value || '').replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+}
+function builderLicenseName(f) {
+  const note = f.license?.notes || '';
+  const match = note.match(/CC BY(?:-SA)? ?[0-9.]+/i);
+  return match ? match[0].toUpperCase().replace('CC BY-SA','CC BY-SA') : (f.license?.status === 'creative_commons' ? 'Creative Commons (уточнить разновидность)' : 'Не указана');
+}
+function builderAdStatus(f) {
+  if (f.broadcastRights?.status !== 'licensed') return 'Реклама: права на эфир не подтверждены';
+  return /CC BY(?:-SA)? ?[0-9.]+/i.test(f.license?.notes || '') ? 'Реклама: коммерческое использование разрешено лицензией' : 'Реклама: отдельно уточнить у правообладателя';
+}
+function builderTrailer(f) {
+  return f.trailerUrl && f.trailerRights?.status === 'licensed' ? f.trailerUrl : '';
+}
+function builderRenderOptions() {
+  const options = builderFilms.map((f,i) => '<option value="'+builderEscape(f.id)+'">'+builderEscape(f.title)+' · '+builderEscape(f.duration || 'длительность не указана')+'</option>').join('');
+  builderFields.innerHTML = [0,1,2,3].map(i => '<div class="builder-film"><div class="builder-field"><label for="builderFilm'+i+'">Фильм '+(i+1)+'</label><select id="builderFilm'+i+'">'+options+'</select></div><div id="builderRights'+i+'"></div></div>').join('');
+  builderFields.querySelectorAll('select').forEach(el => el.addEventListener('change', builderUpdateRights));
+  builderUpdateRights();
+}
+function builderUpdateRights() {
+  [0,1,2,3].forEach(i => {
+    const f = builderFilms.find(x => x.id === document.getElementById('builderFilm'+i)?.value);
+    const box = document.getElementById('builderRights'+i);
+    if (!f || !box) return;
+    const trailer = builderTrailer(f);
+    box.innerHTML = '<small>Лицензия: '+builderEscape(builderLicenseName(f))+'<br>'+builderEscape(builderAdStatus(f))+'<br>Трейлер: '+(trailer ? '<a href="'+builderEscape(trailer)+'" target="_blank" rel="noopener">права подтверждены · открыть</a>' : 'не добавлен — права на трейлер отдельно не подтверждены')+'<br><a href="'+builderEscape(f.license?.evidenceUrl || f.sourceUrl || '#')+'" target="_blank" rel="noopener">источник лицензии ↗</a></small>';
+  });
+}
+async function builderLoadFilms() {
+  try {
+    const response = await fetch('../films/data/verified_broadcast_films.json?builder=1', {cache:'no-store'});
+    if (!response.ok) throw new Error('HTTP '+response.status);
+    const all = await response.json();
+    builderFilms = all.filter(f => f.broadcastRights?.status === 'licensed' && f.review?.status === 'verified');
+    if (!builderFilms.length) throw new Error('Нет записей с подтверждённым правом на эфир');
+    builderRenderOptions();
+    document.getElementById('builderMessage').textContent = 'Доступно фильмов с подтверждённым эфирным статусом: '+builderFilms.length+'. Для каждого фильма показаны лицензия, рекламный статус и ссылка на доказательство.';
+  } catch (error) {
+    document.getElementById('builderMessage').textContent = 'Не удалось загрузить проверенный список фильмов: '+error.message+'. Открой эту страницу через сайт, чтобы загрузка JSON работала.';
+    document.getElementById('builderCreate').disabled = true;
+  }
+}
+function builderBuildConfig() {
+  const chosen = [0,1,2,3].map(i => builderFilms.find(f => f.id === document.getElementById('builderFilm'+i).value));
+  if (chosen.some(x => !x)) throw new Error('Выбери четыре фильма.');
+  const unique = new Set(chosen.map(f => f.id));
+  if (unique.size !== 4) throw new Error('Выбери четыре разных фильма.');
+  const [hour,minute] = (document.getElementById('builderStart').value || '19:00').split(':').map(Number);
+  const sceneDuration = Math.max(1000,Math.min(60000,Number(document.getElementById('builderSceneDuration').value)||7000));
+  const ads = document.getElementById('builderAds').checked;
+  const times = chosen.map((_,i) => {
+    const total = (hour*60+minute+i*120)%1440;
+    return String(Math.floor(total/60)).padStart(2,'0')+':'+String(total%60).padStart(2,'0');
+  });
+  const sceneOrder = ['clock','ident','today4'];
+  chosen.forEach((_,i) => sceneOrder.push(...(ads?['ad'+(i+1)]:[]),'tonight'+(i+1),'premiere'+(i+1),'now'+(i+1),'age'+(i+1),'film'+(i+1)));
+  sceneOrder.push('tomorrow');
+  const cfg = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+  cfg.broadcastHour=hour; cfg.broadcastMinute=minute; cfg.sceneDuration=sceneDuration; cfg.sceneOrder=sceneOrder;
+  cfg.today4.items=chosen.map((f,i)=>({time:times[i],name:builderEscape(f.title)}));
+  const ad={badge:'РЕКЛАМА',title:'ВАША РЕКЛАМА',sub:'здесь может быть',email:'metro.new.help@gmail.com'};
+  const scheduleItems=chosen.map((f,i)=>({time:times[i],name:builderEscape(f.title),desc:builderEscape((f.year?f.year+' · ':'')+(f.genre||[]).join(' · ')+' · '+(f.duration||'') )}));
+  const premiereItems=chosen.map((f,i)=>({time:times[i],name:builderEscape(f.title),desc:builderEscape(f.description||''),tag:builderLicenseName(f)}));
+  const broadcastDetails=[];
+  chosen.forEach((f,i)=>{
+    const trailer=builderTrailer(f);
+    cfg['ad'+(i+1)]={...ad};
+    cfg['tonight'+(i+1)]={eyebrow:'СЕГОДНЯ В ЭФИРЕ',title:'ПРОГРАММА <span class="accent">ВЕЧЕРА</span>',items:scheduleItems};
+    cfg['premiere'+(i+1)]={eyebrow:'ЭФИРНАЯ ПРОГРАММА',title:'ФИЛЬМЫ <span class="accent">СЕГОДНЯ</span>',items:premiereItems};
+    cfg['now'+(i+1)]={eyebrow:'СЕЙЧАС В ЭФИРЕ',name:builderEscape(f.title),desc:builderEscape(f.description||''),meta:times[i]+' · '+builderLicenseName(f)};
+    cfg['age'+(i+1)]={rating:builderEscape(f.ageRating||'Не указан'),note:'Возрастной рейтинг из каталога'};
+    cfg['film'+(i+1)]={eyebrow:'ДАЛЕЕ В ЭФИРЕ',name:builderEscape(f.title),desc:builderEscape(f.description||''),meta:times[i]+' · '+builderLicenseName(f)};
+    broadcastDetails.push({title:f.title,time:times[i],license:builderLicenseName(f),licenseEvidenceUrl:f.license?.evidenceUrl||f.sourceUrl||'',broadcastStatus:f.broadcastRights?.status||'unknown',advertisingOnChannel:builderAdStatus(f),trailer:trailer?{url:trailer,rightsStatus:'licensed'}:null,sourceLinks:f.sourceLinks||[]});
+  });
+  cfg.broadcastDetails={createdBy:'Metro New эфир-конструктор',advertisingSlotsEnabled:ads,films:broadcastDetails};
+  return cfg;
+}
+document.getElementById('admCreateSchedule').addEventListener('click',()=>{builder.classList.add('open');if(!builderFilms.length)builderLoadFilms()});
+document.getElementById('builderClose').addEventListener('click',()=>builder.classList.remove('open'));
+builder.addEventListener('click',e=>{if(e.target===builder)builder.classList.remove('open')});
+document.getElementById('builderCreate').addEventListener('click',()=>{
+  try {
+    CONFIG=builderBuildConfig();
+    renderAll();
+    document.getElementById('admJson').value=JSON.stringify(CONFIG,null,2);
+    document.getElementById('builderJsonPreview').textContent=JSON.stringify(CONFIG,null,2);
+    document.getElementById('builderPreview').classList.add('open');
+    document.getElementById('builderDownload').hidden=false;
+    const details=CONFIG.broadcastDetails.films.map(f=>f.title+': '+f.license+'; '+f.advertisingOnChannel+'; трейлер '+(f.trailer?'разрешён':'не добавлен')).join(' · ');
+    document.getElementById('builderRightsSummary').textContent=details;
+    showScene(CONFIG.sceneOrder[0]||'clock');
+    document.getElementById('builderMessage').textContent='Готово: конфиг заполнен и добавлен в окно JSON. Проверь права и нажми «Скачать config.json».';
+  } catch(error) { document.getElementById('builderMessage').textContent=error.message; }
+});
+document.getElementById('builderDownload').addEventListener('click',()=>{
+  const blob=new Blob([JSON.stringify(CONFIG,null,2)],{type:'application/json'});
+  const link=document.createElement('a'); link.href=URL.createObjectURL(blob); link.download='config.json'; link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+});
+
 document.getElementById('admAuto').addEventListener('click', () => setAuto(!isAuto));
 document.getElementById('admHide').addEventListener('click', () => adminPanel.classList.remove('open'));
 
