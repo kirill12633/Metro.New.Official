@@ -1241,8 +1241,10 @@ function builderTrailer(f) {
   return f.trailerUrl && f.trailerRights?.status === 'licensed' ? f.trailerUrl : '';
 }
 function builderRenderOptions() {
-  const options = builderFilms.map((f,i) => '<option value="'+builderEscape(f.id)+'">'+builderEscape(f.title)+' · '+builderEscape(f.duration || 'длительность не указана')+'</option>').join('');
-  builderFields.innerHTML = [0,1,2,3].map(i => '<div class="builder-film"><div class="builder-field"><label for="builderFilm'+i+'">Фильм '+(i+1)+'</label><select id="builderFilm'+i+'">'+options+'</select></div><div id="builderRights'+i+'"></div></div>').join('');
+  builderFields.innerHTML = [0,1,2,3].map(i => {
+    const options = builderFilms.map((f,index) => '<option value="'+builderEscape(f.id)+'"'+(index===i?' selected':'')+'>'+builderEscape(f.title)+' · '+builderEscape(f.duration || 'длительность не указана')+'</option>').join('');
+    return '<div class="builder-film"><div class="builder-field"><label for="builderFilm'+i+'">Фильм '+(i+1)+'</label><select id="builderFilm'+i+'">'+options+'</select></div><div id="builderRights'+i+'"></div></div>';
+  }).join('');
   builderFields.querySelectorAll('select').forEach(el => el.addEventListener('change', builderUpdateRights));
   builderUpdateRights();
 }
