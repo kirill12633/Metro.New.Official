@@ -92,6 +92,31 @@ select.sel{width:100%;padding:12px 14px;background:var(--bg2);border:1px solid v
   <div class="acts"><button class="btn sec back2" type="button">← Назад</button></div>
   <div class="card2"><h2><i class="fas fa-clock-rotate-left"></i> Последние действия</h2><div id="logBox"></div></div>
  </div>
+<div id="sB" class="hide" style="display:grid;gap:14px">
+  <div class="acts"><button class="btn sec back2" type="button">← Назад</button></div>
+  <div class="card2"><h2><i class="fas fa-certificate"></i> Значки</h2><p class="warn" style="margin:0">Заявки на галочку «Подтверждено проектом» и значок «Тестировщик». Одобрение сразу ставит значок в профиль игрока.</p></div>
+  <div id="sBL" style="display:grid;gap:14px"></div>
+ </div>
+ <div id="sN" class="hide" style="display:grid;gap:14px">
+  <div class="acts"><button class="btn sec back2" type="button">← Назад</button></div>
+  <div class="card2"><h2><i class="fas fa-paper-plane"></i> Рассылка игрокам</h2>
+   <p class="warn" style="margin:0 0 12px">Сообщение получат игроки с подключённым Telegram или Discord и включённой категорией в «Согласиях и рассылках». К тексту автоматически добавляется ссылка «Отписаться».</p>
+   <div class="f"><label class="l" for="bcCat">Категория</label><select class="sel" id="bcCat"><option value="news">Новости проекта</option><option value="updates">Обновления игры</option><option value="events">События и конкурсы</option><option value="pubs">Публикации</option><option value="polls">Опросы сообщества</option></select></div>
+   <label class="chk"><input type="checkbox" id="bcTg" checked /><span>Telegram</span></label><label class="chk"><input type="checkbox" id="bcDc" checked /><span>Discord</span></label>
+   <div class="f"><label class="l" for="bcTpl">Шаблон</label><select class="sel" id="bcTpl"></select></div>
+   <div class="f"><label class="l" for="bcText">Текст (до 500 символов)</label><textarea id="bcText" maxlength="500"></textarea></div>
+   <progress id="bcProg" class="hide" max="100" value="0" style="width:100%"></progress>
+   <div class="msg" id="bcMsg" role="status"></div>
+   <div class="acts"><button class="btn sec" id="bcAud" type="button">Сколько получателей</button><button class="btn" id="bcSend" type="button">Отправить</button></div></div>
+ </div>
+ <div id="sT" class="hide" style="display:grid;gap:14px">
+  <div class="acts"><button class="btn sec back2" type="button">← Назад</button></div>
+  <div id="sTL" style="display:grid;gap:14px"></div>
+ </div>
+ <div id="sK" class="hide" style="display:grid;gap:14px">
+  <div class="acts"><button class="btn sec back2" type="button">← Назад</button></div>
+  <div id="sKL" style="display:grid;gap:14px"></div>
+ </div>
 </div></div></main>
 <footer><div class="container">
  <div class="ft">
@@ -156,7 +181,7 @@ const TYPE={ban:'Бан',permban:'Перманентный бан',warn:'Пре�
 const FT={model:'3D-модель',texture:'Текстура',sound:'Звук',doc:'Документ',db:'База данных'};
 const PL={free:'Старт',machinist:'Машинист',chief:'Начальник метро',pro:'Pro'};
 const fmt=d=>d?new Date(d).toLocaleString('ru-RU'):'';
-const SCREENS=['s1','s2','s3','sU','sF','sA','sL'];
+const SCREENS=['s1','s2','s3','sU','sF','sA','sL','sB','sN','sT','sK'];
 const LOAD={};
 const dv=v=>v===true?'✓':v===false?'не доставлено':'не подключён';
 const deliv=n=>n?'Уведомление игроку: Telegram '+dv(n.tg)+', Discord '+dv(n.dc)+', почта '+dv(n.email)+'. На сайте он увидит его при входе.':'На сайте игрок увидит уведомление при входе.';
@@ -172,7 +197,7 @@ function startSession(){
  const tick=()=>{const s=Math.max(0,Math.round((exp-Date.now())/1000));$('sess').textContent='Сессия: '+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');if(s<=0)logout('Сессия закончилась. Подтвердите вход заново.')};
  tick();sessTimer=setInterval(tick,1000);
  const T=$('tiles');T.textContent='';
- [['sU','fa-users','Пользователи','Информация, наказания, сброс пароля',()=>has('user.view')],['sF','fa-folder-open','Файлы','Файлы проекта и модерация публикаций',()=>has('files.view')||has('pubs.mod')],['sA','fa-scale-balanced','Наказания и апелляции','Решения по апелляциям',()=>has('appeal.view')],['sL','fa-clock-rotate-left','Журнал','Действия администрации',()=>has('log.view')]].forEach(([id,ic,t,d,ok])=>{
+ [['sU','fa-users','Пользователи','Информация, наказания, сброс пароля',()=>has('user.view')],['sF','fa-folder-open','Файлы','Файлы проекта и модерация публикаций',()=>has('files.view')||has('pubs.mod')],['sA','fa-scale-balanced','Наказания и апелляции','Решения по апелляциям',()=>has('appeal.view')],['sL','fa-clock-rotate-left','Журнал','Действия администрации',()=>has('log.view')],['sB','fa-certificate','Значки','Галочки и тестировщики',()=>has('badge.verify')||has('badge.tester')],['sN','fa-paper-plane','Рассылки','Сообщения игрокам в Telegram и Discord',()=>has('notify.send')],['sT','fa-file-lines','Шаблоны','Причины наказаний и тексты уведомлений',()=>true],['sK','fa-database','Резервные копии','Копии данных в R2',()=>has('backup.view')]].forEach(([id,ic,t,d,ok])=>{
   if(!ok())return;const b=mk('button','fcard');b.type='button';const i=mk('div','ic');i.appendChild(mk('i','fas '+ic));b.append(i,mk('b',null,t),mk('small',null,d));b.onclick=()=>{showS(id);if(LOAD[id])LOAD[id]()};T.appendChild(b)});
  showS('s3');
 }
@@ -199,7 +224,7 @@ onAuthStateChanged(auth,async u=>{
  $('verify').onclick=async()=>{const r=await api('/admin/2fa/verify',{code:$('code').value});if(r.ok){tok=r.j.token;exp=Date.parse(r.j.expires);try{sessionStorage.setItem('mn_adm',JSON.stringify({tok,exp}))}catch(e){}startSession()}else say('m2',r.j.message||'Неверный код','err')};
  $('code').addEventListener('keydown',e=>{if(e.key==='Enter')$('verify').click()});
  $('logout').onclick=()=>logout('Вы вышли из панели.');
- LOAD.sA=()=>loadAppeals();LOAD.sF=()=>loadFiles();LOAD.sL=()=>loadLog();
+ LOAD.sA=()=>loadAppeals();LOAD.sF=()=>loadFiles();LOAD.sL=()=>loadLog();LOAD.sB=()=>loadBadges();LOAD.sN=()=>initBroadcast();LOAD.sT=()=>loadTemplates();LOAD.sK=()=>loadBackups();
  // ---------- пользователи ----------
  async function find(){
   const q=$('q').value.trim();if(!q)return say('m0','Введите UID или ник','err');
@@ -217,6 +242,7 @@ onAuthStateChanged(auth,async u=>{
   c.appendChild(mk('div','sub','Предупреждения ('+d.warns.length+')'));
   if(!d.warns.length)c.appendChild(mk('p','warn','Нет'));
   d.warns.forEach(w=>{const r=mk('div','kv');r.style.cssText='display:flex;gap:10px;justify-content:space-between;align-items:center;margin-bottom:6px';r.appendChild(mk('span',null,(w.reason||'без причины')+(w.at?' · '+w.at:'')));if(has('unpunish')){const x=mk('button','btn sec','Снять');x.type='button';x.style.cssText='padding:4px 12px;font-size:.78rem;margin:0';x.onclick=async()=>{if(!confirm('Снять предупреждение?'))return;const rr=await api('/admin/unwarn',{ref:d.ref,id:w.id});if(rr.ok)refresh();else say('m0',rr.j.message||'Не удалось','err')};r.appendChild(x)}c.appendChild(r)});
+  extras(c,d);
   if(d.self){c.appendChild(mk('p','warn','Это ваш аккаунт: действия недоступны.'));return}
   if(d.staff&&role!=='owner'){c.appendChild(mk('p','warn','Это сотрудник проекта: наказания недоступны.'));return}
   const types=[];if(has('warn'))types.push(['warn','Предупреждение']);if(has('ban.short')||has('ban.long'))types.push(['ban','Бан на срок']);if(has('permban'))types.push(['permban','Перманентный бан']);
@@ -230,11 +256,14 @@ onAuthStateChanged(auth,async u=>{
    const m=mk('div','msg'),say2=(t,k)=>{m.className='msg'+(t?' '+k:'');m.textContent=t||''};
    const send=async(t,dn)=>{const rs=reason.value.trim();if(rs.length<3)return say2('Укажите причину','err');if(!confirm('Выдать: '+TYPE[t]+(t==='ban'?' на '+dn+' дн.':'')+' игроку '+d.nickname+'?'))return;const r=await api('/admin/punish',{ref:d.ref,type:t,days:Number(dn),reason:rs});if(r.ok){say('m0','Выдано. '+deliv(r.j.notify),'ok');refresh()}else say2(r.j.message||'Не удалось выдать','err')};
    const go=mk('button','btn','Выдать');go.type='button';go.onclick=()=>send(sel.value,days.value);
-   f.append(sel,days,reason,go);
+   const tsel=mk('select','sel');tsel.appendChild(Object.assign(mk('option',null,'Шаблон причины (необязательно)'),{value:''}));ensureTpl().then(()=>{tpl.filter(x=>x.kind==='reason').forEach(x=>{const o=mk('option',null,x.title);o.value=x.id;tsel.appendChild(o)})});
+   tsel.onchange=()=>{const x=tpl&&tpl.find(y=>y.id===tsel.value);if(!x)return;reason.value=x.text;if([...sel.options].some(o=>o.value===x.type)){sel.value=x.type;sel.onchange()}if(x.type==='ban'&&x.days){const v=String(x.days);if([...days.options].some(o=>o.value===v))days.value=v}};
+   f.append(tsel,sel,days,reason,go);
    if(has('ban.long')){const q10=mk('button','btn sec','Заблокировать на 10 дней');q10.type='button';q10.onclick=()=>send('ban',10);f.appendChild(q10)}
    f.appendChild(m);c.appendChild(f);
   }
   if(has('user.reset')&&d.canReset){c.appendChild(mk('div','sub','Пароль'));const b=mk('button','btn sec','Отправить сброс пароля');b.type='button';const m=mk('div','msg');b.onclick=async()=>{if(!confirm('Отправить игроку письмо для смены пароля?'))return;const r=await api('/admin/reset',{ref:d.ref});m.className='msg '+(r.ok?'ok':'err');m.textContent=r.ok?'Письмо для смены пароля отправлено игроку':(r.j.message||'Не удалось отправить')};c.append(b,m)}
+ danger(c,d);
  }
  async function refresh(){if(!cur)return;const q=$('q').value||'';const r=await api('/admin/user',{q:q});if(r.ok){cur=r.j;drawUser()}else{clearUser();say('m0','Игрок скрыт. Найдите его заново.','info')}}
  $('find').onclick=find;$('q').addEventListener('keydown',e=>{if(e.key==='Enter')find()});
@@ -287,7 +316,93 @@ onAuthStateChanged(auth,async u=>{
    p.sources.forEach(s=>{if(s.type==='link'){const a=mk('a','link',s.label||s.url);a.href=s.url;a.target='_blank';a.rel='noopener noreferrer nofollow';a.style.display='block';c.appendChild(a)}else c.appendChild(mk('div','warn','Файл на сайте: '+s.label))});
    const a=mk('div','acts');a.style.marginTop='10px';const ok=mk('button','btn','Опубликовать'),hd=mk('button','btn sec','Скрыть');ok.type=hd.type='button';
    const set=async st=>{ok.disabled=hd.disabled=true;const x=await api('/admin/pub-set',{id:p.id,status:st});if(x.ok)loadPubs();else{ok.disabled=hd.disabled=false;alert(x.j.message||'Не удалось')}};
-   ok.onclick=()=>set('published');hd.onclick=()=>set('hidden');a.append(ok,hd);c.appendChild(a);box.appendChild(c)});
+   ok.onclick=()=>set('published');hd.onclick=()=>set('hidden');a.append(ok,hd);if(has('pubs.delete')){const del=mk('button','btn sec','Удалить');del.type='button';del.onclick=async()=>{if(!confirm('Удалить публикацию безвозвратно?'))return;const rs=prompt('Причина удаления (от 3 символов):');if(!rs||rs.trim().length<3)return;const x=await api('/admin/pub-del',{id:p.id,reason:rs.trim()});if(x.ok)loadPubs();else alert(x.j.message||'Не удалось')};a.appendChild(del)}c.appendChild(a);box.appendChild(c)});
+ }
+// ---------- шаблоны ----------
+ let tpl=null,bcInit=false;
+ async function ensureTpl(){if(tpl)return;const r=await api('/admin/templates');tpl=r.ok?r.j.items:[]}
+ function extras(c,d){
+  if(has('note.view')){
+   const box=mk('div');c.appendChild(mk('div','sub','Заметки сотрудников'));c.appendChild(box);
+   const load=async()=>{box.textContent='';const r=await api('/admin/notes',{ref:d.ref});if(!r.ok){box.appendChild(mk('p','warn',r.j.message||'Не удалось загрузить'));return}
+    if(!r.j.items.length)box.appendChild(mk('p','warn','Заметок нет'));
+    r.j.items.forEach(n=>{const row=mk('div','kv');row.style.marginBottom='8px';row.append(mk('b',null,n.byNick+' ('+n.byRole+') · '+fmt(n.at)),mk('div','desc',n.text));if(n.mine||r.j.canDel){const x=mk('button','btn sec','Удалить');x.type='button';x.style.cssText='padding:4px 12px;font-size:.78rem;margin:0';x.onclick=async()=>{if(!confirm('Удалить заметку?'))return;const rr=await api('/admin/note-del',{ref:d.ref,id:n.id});if(rr.ok)load()};row.appendChild(x)}box.appendChild(row)});
+    if(r.j.canAdd){const ta=mk('textarea');ta.maxLength=300;ta.placeholder='Заметка для коллег (без паролей и лишних личных данных)';const b=mk('button','btn sec','Добавить заметку');b.type='button';b.style.marginTop='8px';b.onclick=async()=>{const rr=await api('/admin/note-add',{ref:d.ref,text:ta.value.trim()});if(rr.ok)load();else alert(rr.j.message||'Не удалось')};box.append(ta,b)}};
+   load();
+  }
+  if(has('notify.single')){
+   c.appendChild(mk('div','sub','Написать игроку'));const box=mk('div');box.style.cssText='display:grid;gap:10px';c.appendChild(box);
+   ensureTpl().then(()=>{const sel=mk('select','sel');sel.appendChild(Object.assign(mk('option',null,'Шаблон сообщения (необязательно)'),{value:''}));tpl.filter(x=>x.kind==='notice').forEach(x=>{const o=mk('option',null,x.title);o.value=x.id;sel.appendChild(o)});const ta=mk('textarea');ta.maxLength=500;ta.placeholder='Короткое сообщение игроку (уйдёт в Telegram, Discord и на почту)';sel.onchange=()=>{const x=tpl.find(y=>y.id===sel.value);if(x)ta.value=x.text};const b=mk('button','btn sec','Отправить');b.type='button';const m=mk('div','msg');b.onclick=async()=>{if(ta.value.trim().length<3)return;if(!confirm('Отправить сообщение игроку?'))return;const r=await api('/admin/notify-user',{ref:d.ref,text:ta.value.trim()});m.className='msg '+(r.ok?'ok':'err');m.textContent=r.ok?deliv(r.j.notify):(r.j.message||'Не удалось отправить')};box.append(sel,ta,b,m)});
+  }
+ }
+ function danger(c,d){
+  if(!(has('profile.delete')||has('team.delete')||has('account.delete')))return;
+  const z=mk('div');z.style.cssText='margin-top:18px;padding:14px;border:1px solid var(--red);border-radius:var(--r);display:grid;gap:8px';
+  const hd=mk('div','sub','Опасная зона');hd.style.color='var(--red)';z.appendChild(hd);
+  z.appendChild(mk('p','warn','Эти действия необратимы. Причина попадёт в журнал, игрок получит короткое уведомление.'));
+  const msg=mk('div','msg');
+  const btn=(txt,perm,run)=>{if(!has(perm))return;const b=mk('button','btn sec',txt);b.type='button';b.onclick=run;z.appendChild(b)};
+  const reasonOf=t=>{const r=prompt(t+'\nУкажите причину (от 3 символов):');return r&&r.trim().length>=3?r.trim():null};
+  const call=async(path,body)=>{const r=await api(path,body);msg.className='msg '+(r.ok?'ok':'err');msg.textContent=r.ok?'Готово':(r.j.message||'Не удалось');if(r.ok){clearUser();say('m0','Действие выполнено. Данные игрока скрыты.','ok')}};
+  btn('Удалить публичный профиль','profile.delete',()=>{if(!confirm('Удалить публичный профиль игрока '+d.nickname+'?'))return;const rs=reasonOf('Удаление профиля');if(rs)call('/admin/del-profile',{ref:d.ref,reason:rs})});
+  btn('Удалить команду игрока','team.delete',()=>{if(!confirm('Удалить команду, в которой состоит '+d.nickname+'? Все участники будут исключены.'))return;const rs=reasonOf('Удаление команды');if(rs)call('/admin/del-team',{ref:d.ref,reason:rs})});
+  btn('Удалить аккаунт полностью','account.delete',()=>{if(!confirm('ВНИМАНИЕ: аккаунт '+d.nickname+', профиль, публикации и журнал входов будут удалены безвозвратно. Продолжить?'))return;const cf=prompt('Для подтверждения введите ник игрока: '+d.nickname);if(cf!==d.nickname)return alert('Ник не совпал');const rs=reasonOf('Удаление аккаунта');if(rs)call('/admin/del-account',{ref:d.ref,reason:rs,confirm:cf})});
+  if(z.children.length>2){z.appendChild(msg);c.appendChild(z)}
+ }
+ async function loadBadges(){
+  const box=$('sBL');box.textContent='';const r=await api('/admin/badges');
+  if(!r.ok){box.appendChild(mk('div','card2',r.j.message||'Не удалось загрузить'));return}
+  if(!r.j.items.length){box.appendChild(mk('div','card2','Новых заявок нет.'));return}
+  r.j.items.forEach(it=>{const c=mk('div','card2'),h=mk('h2');h.append(mk('i','fas '+(it.kind==='verify'?'fa-circle-check':'fa-flask')),it.nickname+' · '+(it.kind==='verify'?'галочка «Подтверждено проектом»':'значок «Тестировщик»'));c.appendChild(h);c.appendChild(mk('p','warn','Подана: '+fmt(it.at)));
+   const a=mk('div','acts'),ok=mk('button','btn','Одобрить'),no=mk('button','btn sec','Отклонить');ok.type=no.type='button';
+   const dec=async d=>{if(!confirm(d==='approve'?'Одобрить заявку?':'Отклонить заявку?'))return;ok.disabled=no.disabled=true;const rr=await api('/admin/badge-decide',{h:it.h,decision:d});if(rr.ok)loadBadges();else{ok.disabled=no.disabled=false;alert(rr.j.message||'Не удалось')}};
+   ok.onclick=()=>dec('approve');no.onclick=()=>dec('reject');a.append(ok,no);c.appendChild(a);box.appendChild(c)});
+ }
+ async function initBroadcast(){
+  await ensureTpl();const s=$('bcTpl');s.textContent='';s.appendChild(Object.assign(mk('option',null,'Шаблон (необязательно)'),{value:''}));tpl.filter(x=>x.kind==='notice').forEach(x=>{const o=mk('option',null,x.title);o.value=x.id;s.appendChild(o)});
+  if(bcInit)return;bcInit=true;
+  s.onchange=()=>{const x=tpl.find(y=>y.id===s.value);if(x){$('bcText').value=x.text;if(x.category)$('bcCat').value=x.category}};
+  const opts=()=>({category:$('bcCat').value,tg:$('bcTg').checked,dc:$('bcDc').checked});
+  $('bcAud').onclick=async()=>{const r=await api('/admin/bc-audience',opts());say('bcMsg',r.ok?'Получателей: '+r.j.total:(r.j.message||'Не удалось посчитать'),r.ok?'info':'err')};
+  $('bcSend').onclick=async()=>{
+   const o=opts(),a=await api('/admin/bc-audience',o);if(!a.ok)return say('bcMsg',a.j.message||'Ошибка','err');
+   if(!confirm('Отправить сообщение '+a.j.total+' получателям?'))return;
+   $('bcSend').disabled=true;const st=await api('/admin/bc-start',{...o,text:$('bcText').value.trim()});
+   if(!st.ok){$('bcSend').disabled=false;return say('bcMsg',st.j.message||'Не удалось начать','err')}
+   const bar=$('bcProg');bar.classList.remove('hide');bar.value=0;let done=false,last=null;
+   while(!done){const r=await api('/admin/bc-run',{id:st.j.id});if(!r.ok){say('bcMsg',r.j.message||'Остановлено из-за ошибки','err');break}last=r.j;done=r.j.done;bar.value=Math.round(r.j.pos/r.j.total*100);say('bcMsg','Отправлено '+r.j.pos+' из '+r.j.total,'info')}
+   $('bcSend').disabled=false;if(done)say('bcMsg','Готово: доставлено '+last.ok+', не доставлено '+last.fail,'ok');
+  };
+ }
+ function addTplForm(){
+  const c=mk('div','card2');c.appendChild(mk('h2',null,'Добавить свой шаблон'));
+  const inp=ph=>{const i=document.createElement('input');i.placeholder=ph;i.style.cssText='width:100%;padding:12px 14px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);color:var(--t);font:500 .95rem Montserrat,sans-serif';return i};
+  const kind=mk('select','sel');[['reason','Причина наказания'],['notice','Текст уведомления']].forEach(([v,t])=>{const o=mk('option',null,t);o.value=v;kind.appendChild(o)});
+  const title=inp('Название (до 40 символов)'),text=mk('textarea');text.maxLength=500;text.placeholder='Текст';
+  const type=mk('select','sel');[['warn','Предупреждение'],['ban','Бан на срок'],['permban','Перманентный бан']].forEach(([v,t])=>{const o=mk('option',null,t);o.value=v;type.appendChild(o)});
+  const days=inp('Срок бана в днях (для бана)');days.type='number';
+  const cat=mk('select','sel');[['news','Новости'],['updates','Обновления'],['events','События'],['pubs','Публикации'],['polls','Опросы']].forEach(([v,t])=>{const o=mk('option',null,t);o.value=v;cat.appendChild(o)});cat.classList.add('hide');
+  kind.onchange=()=>{const r=kind.value==='reason';type.classList.toggle('hide',!r);days.classList.toggle('hide',!r);cat.classList.toggle('hide',r)};
+  const m=mk('div','msg'),b=mk('button','btn','Сохранить шаблон');b.type='button';
+  b.onclick=async()=>{const r=await api('/admin/template-save',{kind:kind.value,title:title.value.trim(),text:text.value.trim(),type:type.value,days:Number(days.value)||0,category:cat.value});if(r.ok)loadTemplates();else{m.className='msg err';m.textContent=r.j.message||'Не удалось сохранить'}};
+  const g=mk('div');g.style.cssText='display:grid;gap:10px';g.append(kind,title,text,type,days,cat,b,m);c.appendChild(g);return c;
+ }
+ async function loadTemplates(){
+  const box=$('sTL');box.textContent='';const r=await api('/admin/templates');
+  if(!r.ok){box.appendChild(mk('div','card2','Не удалось загрузить'));return}
+  tpl=r.j.items;
+  if(r.j.canEdit)box.appendChild(addTplForm());
+  const card=(title,list)=>{const c=mk('div','card2');c.appendChild(mk('h2',null,title));list.forEach(x=>{const row=mk('div','kv');row.style.cssText='margin-bottom:10px;display:grid;gap:2px';row.append(mk('b',null,x.title+(x.custom?' (свой)':'')),mk('span','warn',x.text+(x.type?' · '+TYPE[x.type]+(x.days?' '+x.days+' дн.':''):'')));if(x.custom&&r.j.canEdit){const d=mk('button','btn sec','Удалить');d.type='button';d.style.cssText='padding:4px 12px;font-size:.78rem;margin:6px 0 0;justify-self:start';d.onclick=async()=>{if(!confirm('Удалить шаблон?'))return;const rr=await api('/admin/template-delete',{id:x.id});if(rr.ok)loadTemplates()};row.appendChild(d)}c.appendChild(row)});box.appendChild(c)};
+  card('Причины наказаний',tpl.filter(x=>x.kind==='reason'));card('Тексты уведомлений',tpl.filter(x=>x.kind==='notice'));
+ }
+ async function loadBackups(){
+  const box=$('sKL');box.textContent='';const r=await api('/admin/backups');
+  const c=mk('div','card2');c.appendChild(mk('h2',null,'Резервные копии'));box.appendChild(c);
+  if(!r.ok){c.appendChild(mk('p','warn',r.j.message||'Не удалось загрузить'));return}
+  c.appendChild(mk('p','warn','Каждую ночь важные коллекции сохраняются в приватный бакет R2 (папка backups/), хранятся 14 дней. В копиях нет почты, IP и идентификаторов Telegram и Discord.'));
+  if(!r.j.items.length)c.appendChild(mk('p','warn','Копий пока нет.'));
+  r.j.items.forEach(x=>{const row=mk('div','kv');row.append(mk('span',null,x.day),mk('b',null,x.files+' файлов · '+Math.max(1,Math.round(x.size/1024))+' КБ'));c.appendChild(row)});
+  if(r.j.canRun){const b=mk('button','btn','Создать копию сейчас');b.type='button';b.style.marginTop='12px';const m=mk('div','msg');b.onclick=async()=>{b.disabled=true;m.className='msg info';m.textContent='Создаю копию…';const x=await api('/admin/backup-now');b.disabled=false;if(x.ok){m.className='msg ok';m.textContent='Готово: '+Object.entries(x.j.counts).map(([k,v])=>k+' '+v).join(', ');loadBackups()}else{m.className='msg err';m.textContent=x.j.message||'Не удалось'}};c.append(b,m)}
  }
  // ---------- журнал ----------
  async function loadLog(){
