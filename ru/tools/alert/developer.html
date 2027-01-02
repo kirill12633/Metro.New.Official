@@ -43,18 +43,18 @@ function save(){const s={countries:[...selectedCountries],topics:readChecks('top
 function load(){try{return JSON.parse(localStorage.getItem(STORE)||'{}')}catch{return {}}}
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 const OFFICIAL_EXAMPLES=[
-{name:"США — National Weather Service (NOAA)",url:"https://api.weather.gov/alerts/active.atom?region_type=land",country:"США"},
-{name:"Латвия — LVĢMC / Meteoalarm",url:"https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-latvia",country:"Латвия"},
-{name:"Ирландия — Met Éireann",url:"https://www.met.ie/warningsxml/rss.xml",country:"Ирландия"},
-{name:"Австралия — Bureau of Meteorology (через WMO CAP)",url:"https://severeweather.wmo.int/v2/cap-alerts/au-bom-en/rss.xml",country:"Австралия"},
-{name:"Индия — NDMA",url:"https://sachet.ndma.gov.in/cap_public_website/rss/rss_india.xml",country:"Индия"},
-{name:"Кения — Kenya Meteorological Department",url:"https://meteo.go.ke/api/cap/rss.xml",country:"Кения"},
-{name:"ЮАР — South African Weather Service",url:"https://caps.weathersa.co.za/Home/RssFeed",country:"ЮАР"},
-{name:"Испания — AEMET",url:"https://www.aemet.es/documentos_d/eltiempo/prediccion/avisos/rss/CAP_AFAE_wah_RSS.xml",country:"Испания"},
-{name:"Шри-Ланка — Department of Meteorology",url:"https://was.meteo.gov.lk/cap/en/rss.xml",country:"Шри-Ланка"},
-{name:"Норвегия — MET Norway",url:"https://alert.met.no/feed?lang=en",country:"Норвегия"}
+{name:"США — National Weather Service (NOAA)",url:"https://api.weather.gov/alerts/active.atom?region_type=land",country:"США",format:"Atom / CAP"},
+{name:"Латвия — LVĢMC через Meteoalarm",url:"https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-latvia",country:"Латвия",format:"Atom / CAP"},
+{name:"Ирландия — Met Éireann",url:"https://www.met.ie/warningsxml/rss.xml",country:"Ирландия",format:"RSS / CAP"},
+{name:"Австралия — Bureau of Meteorology",url:"https://severeweather.wmo.int/v2/cap-alerts/au-bom-en/rss.xml",country:"Австралия",format:"RSS / CAP"},
+{name:"Индия — National Disaster Management Authority",url:"https://sachet.ndma.gov.in/cap_public_website/rss/rss_india.xml",country:"Индия",format:"RSS / CAP"},
+{name:"Кения — Kenya Meteorological Department",url:"https://meteo.go.ke/api/cap/rss.xml",country:"Кения",format:"RSS / CAP"},
+{name:"ЮАР — South African Weather Service",url:"https://caps.weathersa.co.za/Home/RssFeed",country:"ЮАР",format:"RSS / CAP"},
+{name:"Испания — AEMET",url:"https://www.aemet.es/documentos_d/eltiempo/prediccion/avisos/rss/CAP_AFAE_wah_RSS.xml",country:"Испания",format:"RSS / CAP"},
+{name:"Шри-Ланка — Department of Meteorology",url:"https://was.meteo.gov.lk/cap/en/rss.xml",country:"Шри-Ланка",format:"RSS / CAP"},
+{name:"Норвегия — Norwegian Meteorological Institute",url:"https://alert.met.no/feed?lang=en",country:"Норвегия",format:"RSS / CAP"}
 ];
-function renderSources(){const st=load();if(!st.sources){st.sources=OFFICIAL_EXAMPLES.map(x=>({...x,officialExample:true}));localStorage.setItem(STORE,JSON.stringify(st))}const a=st.sources||[];$('sources').innerHTML=a.length?a.map((x,i)=>'<div class="source"><div class="row"><b>'+esc(x.name)+'</b>'+(x.officialExample?'<span class="pill">Официальный пример</span>':'')+'<button class="btn ghost" data-del="'+i+'">Удалить</button></div><div class="small">'+esc(x.country)+' · <a href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.url)+'</a></div></div>').join(''):'Источники ещё не добавлены.';$('sources').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const s=load();s.sources.splice(Number(b.dataset.del),1);localStorage.setItem(STORE,JSON.stringify(s));renderSources()})}
+function renderSources(){const st=load();if(!st.sources){st.sources=OFFICIAL_EXAMPLES.map(x=>({...x,officialExample:true}));localStorage.setItem(STORE,JSON.stringify(st))}const a=st.sources||[];$('sources').innerHTML=a.length?a.map((x,i)=>'<div class="source"><div class="row"><b>'+esc(x.name)+'</b>'+(x.officialExample?'<span class="pill">Официальный пример</span>':'')+'<button class="btn ghost" data-del="'+i+'">Удалить</button></div><div class="small">'+esc(x.country)+' · '+esc(x.format||'RSS / Atom')+' · <a href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.url)+'</a></div></div>').join(''):'Источники ещё не добавлены.';$('sources').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const s=load();s.sources.splice(Number(b.dataset.del),1);localStorage.setItem(STORE,JSON.stringify(s));renderSources()})}
 $('addSource').onclick=()=>{const name=$('sourceName').value.trim(),url=$('sourceUrl').value.trim(),country=$('sourceCountry').value.trim();if(!name||!url||!country){alert('Заполни название, RSS URL и страну.');return}try{if(!['http:','https:'].includes(new URL(url).protocol))throw 0}catch{alert('Укажи корректный URL.');return}const s=load();s.sources=s.sources||[];s.sources.push({name,url,country});localStorage.setItem(STORE,JSON.stringify(s));$('sourceName').value=$('sourceUrl').value=$('sourceCountry').value='';renderSources()};
 function preview(){$('pvTitle').textContent=$('headline').value||'ВАЖНОЕ УВЕДОМЛЕНИЕ';$('pvMessage').textContent=$('message').value||'Текст уведомления появится здесь.';$('pvCountry').textContent=$('countryText').value}
 ['headline','message','countryText'].forEach(id=>$(id).addEventListener('input',preview));
